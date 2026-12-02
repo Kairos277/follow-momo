@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile
+        shell: cmd
+        run: build.bat
+
+      - name: Self-test render
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force docs/selftest | Out-Null
+          .\FollowMomo.exe --selftest docs/selftest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload self-test images
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-images
+          path: docs/selftest/

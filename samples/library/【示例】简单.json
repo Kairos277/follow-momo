@@ -1,0 +1,116 @@
+﻿// 本文件由「跟喵走」面板自动保存；原文件已备份为 spotlight.json.bak
+// 也可以直接用记事本改：以 // 开头的整行会被忽略。
+{
+  "startDelay": 900,
+  "loop": true,
+  "sound": { "enabled": true, "file": "", "freq": 880, "durationMs": 120, "volume": 45 },
+  "steps": [
+    {
+      "id": "step-2-copy-c5b2be",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rect", "relative": true, "x": 0.168, "y": 0.568, "w": 0.048, "h": 0.077 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选择动作选项卡", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": true, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "sound": { "enabled": true, "file": "", "freq": 880, "durationMs": 120, "volume": 45 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-3",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rounded-rect", "relative": true, "x": 0.077, "y": 0.676, "w": 0.053, "h": 0.097, "r": 0.025 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选中动作", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": false, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-3",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rect", "relative": true, "x": 0.305, "y": 0.569, "w": 0.051, "h": 0.076 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选择参数预设选项卡", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": true, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-4",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rect", "relative": true, "x": 0.031, "y": 0.667, "w": 0.18, "h": 0.06 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选择预设01", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": true, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-5",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rect", "relative": true, "x": 0.227, "y": 0.667, "w": 0.18, "h": 0.06 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选择预设02", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": true, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-2",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rect", "relative": true, "x": 0.145, "y": 0.569, "w": 0.048, "h": 0.076 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选择动作选项卡", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": true, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "fade": { "in": 260, "out": 260 }
+    },
+    {
+      "id": "step-3-copy-927c79",
+      "gap": 300,
+      "duration": 300,
+      "shape": { "type": "rounded-rect", "relative": true, "x": 0.077, "y": 0.676, "w": 0.053, "h": 0.097, "r": 0.025 },
+      "padding": 8,
+      "maskAlpha": 0.659,
+      "maskColor": "#06090F",
+      "ring": { "enabled": true, "color": "#F2A8CC", "width": 0.5, "glow": 12, "style": "solid" },
+      "text": { "content": "选中动作", "position": "auto", "gap": 14, "fontSize": 16, "color": "#F8FAFC", "background": "#000000", "backgroundAlpha": 0.922, "maxWidth": 460, "align": "center" },
+      "blink": { "enabled": false, "color": "#FBBF24", "period": 1100, "minAlpha": 0.28, "radius": 5, "position": "top-right" },
+      "slideshow": { "items": [], "interval": 1500 },
+      "sound": { "enabled": true, "file": "", "freq": 880, "durationMs": 120, "volume": 45 },
+      "fade": { "in": 260, "out": 260 }
+    }
+  ],
+  "dataRows": [
+    { "title": "预设1", "param": "请点击右端的编辑图标，把预设参数填写到此处" },
+    { "title": "预设2", "param": "请点击右端的编辑图标，把预设参数填写到此处" },
+    { "title": "预设3", "param": "请点击右端的编辑图标，把预设参数填写到此处" },
+    { "title": "预设4", "param": "请点击右端的编辑图标，把预设参数填写到此处" },
+    { "title": "预设5", "param": "请点击右端的编辑图标，把预设参数填写到此处" }
+  ]
+}

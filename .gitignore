@@ -1,0 +1,25 @@
+# Build output
+FollowMomo.exe
+*.exe
+*.pdb
+*.ilk
+
+# Runtime data / user content (contains local paths, covers, logs)
+/config/
+运行日志.txt
+*.bak
+
+# Self-test and audit output
+/docs/selftest/
+/docs/selftest-audit*/
+/_audit*/
+/release/
+/samples/**/covers/
+/_*.exe
+/_*.png
+
+# IDE
+.vs/
+*.user
+*.suo
+
