@@ -1,4 +1,4 @@
-# 跟喵走 · FollowMomo
+﻿# 跟喵走 · FollowMomo
 
 原生 Windows 桌面演示/标注工具：全屏透明蒙层、挖洞高亮、时间线播放、文字提示、闪烁圆环与录制标记。
 
@@ -64,7 +64,7 @@ FollowMomo.exe --selftest docs
 - [CHANGELOG.md](CHANGELOG.md)
 - [质量审计与测试记录](docs/质量审计与测试记录-20261202.md)
 - [GitHub 上架待办清单](docs/GitHub上架待办清单.md)
-- [功能演示视频脚本](docs/功能演示视频脚本.md)
+- [功能演示视频脚本](docs/功能演示视频脚本.md)\n- [发布记录 v0.1.0](docs/发布记录-v0.1.0.md)
 
 ## 许可证
 
@@ -74,4 +74,5 @@ FollowMomo.exe --selftest docs
 
 - 屏幕截取/选框相关功能需要当前 Windows 会话有可用的交互桌面；
 - 自动化/远程会话下若出现“句柄无效”，属于系统截屏限制，不是配置数据损坏。
+
 
