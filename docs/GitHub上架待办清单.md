@@ -1,5 +1,28 @@
 # GitHub 上架前待办清单
 
+## 本次已完成的准备工作
+
+- [x] 添加 MIT 许可证（版权人暂写 `FollowMomo contributors`，可改为你的名字）
+- [x] README、隐私说明、CHANGELOG、新手说明
+- [x] `.gitignore`：排除 config、exe、日志、备份、自检产物
+- [x] 示例配置 `samples/`（不含个人封面）
+- [x] Windows GitHub Actions 编译 + 自检 workflow
+- [x] Issue 模板、PR 模板
+- [x] 功能演示视频脚本
+- [x] 本地 Git 初始提交与 `v0.1.0` 标签
+- [x] Release 压缩包和 SHA-256 校验文件（本地 `release/`）
+
+## 仍需账号或人工完成
+
+- [ ] 在 GitHub 创建空仓库并添加上传地址
+- [ ] 确认版权人名称并替换 LICENSE 中的占位
+- [ ] 真正执行 `git push` 和 GitHub Release 上传
+- [ ] 在 GitHub Actions 实际跑一次并检查自检 artifact
+- [ ] 在实体 Windows 10/11 标准用户环境人工验收
+- [ ] 多显示器、DPI、托盘、真实录制端到端检查
+- [ ] 决定是否做代码签名（避免 SmartScreen 警告）
+- [ ] 发布前再确认仓库中没有 config、封面或日志
+
 ## 1. 仓库与许可证
 
 - [ ] 确认代码许可证（个人建议 MIT；如含第三方资源需逐项确认授权）
