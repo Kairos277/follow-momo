@@ -12,9 +12,13 @@
 
 ![控制台](docs/panel-console.png)
 
-| 选框工具条 | 时间设置 |
+| 蒙层示例 1 | 蒙层示例 2 |
 | --- | --- |
-| ![选框工具条](docs/picker-toolbar.png) | ![时间设置](docs/time-edit-dialog.png) |
+| ![示例 1](docs/preview-step1.png) | ![示例 2](docs/preview-step2.png) |
+
+时间设置：
+
+![时间设置](docs/time-edit-dialog.png)
 
 ## 快速开始
 
