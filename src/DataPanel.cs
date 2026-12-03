@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -551,7 +551,8 @@ public class DataPanel : Control
         if (editBox != null)
         {
             var box = editBox;
-            if (!editDirtySnapshot && box.Text != editOriginal) Snapshot();
+            bool changed = box.Text != editOriginal;
+            if (!editDirtySnapshot && changed) Snapshot();
             editBox = null;
             if (editingIndex >= 0 && editingIndex < rows.Count)
             {
@@ -561,9 +562,13 @@ public class DataPanel : Control
             Controls.Remove(box);
             box.Dispose();
             editingIndex = -1;
-            userEdited = true;
-            NotifyHistory();   // 编辑完成即通知自动保存
-            ShowToast("已修改喵数参数");
+            // 只是打开编辑框、没有实际改动时，不提示“已修改”，也不产生新的自动保存
+            if (changed)
+            {
+                userEdited = true;
+                NotifyHistory();   // 编辑完成即通知自动保存
+                ShowToast("已修改喵数参数");
+            }
             Invalidate();
         }
     }
