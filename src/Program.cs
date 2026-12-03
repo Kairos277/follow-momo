@@ -1,4 +1,4 @@
-// 入口 + 控制器 + 自检截图
+﻿// 入口 + 控制器 + 自检截图
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -2904,6 +2904,7 @@ public static class SelfTest
         return bmp;
     }
 }
+
 
 
 

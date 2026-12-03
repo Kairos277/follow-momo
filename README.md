@@ -10,6 +10,17 @@
 >
 > **第一次从 GitHub 使用？** 请看 [从点开链接到开始使用：新手安装指南](安装指南-从GitHub下载.md)。
 
+## 第一次使用（GitHub 新手）
+
+1. 打开仓库右侧 **Releases（发行版）**；
+2. 下载最新版本的 `FollowMomo-v0.1.0-windows.zip`；
+3. 解压到普通文件夹；
+4. 双击 `FollowMomo.exe`，开始使用。
+
+不要点绿色 **Code → Download ZIP** 当安装包，那个是源码，不是可直接运行的发行版。
+
+详细图文步骤见 [安装指南](安装指南-从GitHub下载.md)。
+
 ![控制台](docs/panel-console.png)
 
 | 蒙层示例 1 | 蒙层示例 2 |

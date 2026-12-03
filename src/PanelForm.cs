@@ -109,7 +109,9 @@ public class PanelForm : Form
     public bool HasSelectedFootprint { get { return !string.IsNullOrEmpty(SelectedLibraryName); } }
 
     bool footprintClipAvailable;
+    bool stepClipAvailable;
     public void SetFootprintClipboardAvailable(bool on) { footprintClipAvailable = on; }
+    public void SetStepClipboardAvailable(bool on) { stepClipAvailable = on; }
 
     public bool AllowWhenNoFootprint(Point pt, Control c)
     {
@@ -584,7 +586,7 @@ public class PanelForm : Form
         if ((keyData & Keys.Control) == Keys.Control
             && (keyData & Keys.KeyCode) == Keys.V
             && footprintClipAvailable
-            && (ctx == EditContext.Library || selectedStep < 0))
+            && (ctx == EditContext.Library || selectedStep < 0 || !stepClipAvailable))
         {
             if (LibraryPasteShortcutRequested != null) LibraryPasteShortcutRequested();
             return true;
