@@ -438,10 +438,19 @@ public class DataPanel : Control
         string t = "";
         if (idx >= 0)
         {
-            if (p.X >= Width - 48 && p.Y >= 90) t = "复制这一行参数";
-            else if (p.X >= Width - 48 && p.Y >= 48) t = "删除这一行参数";
-            else if (p.X >= Width - 48) t = "编辑参数内容";
-            else t = "点击标题文字可编辑";
+            int ry = idx * RowH - scrollY;
+            int relY = p.Y - ry;
+            if (p.X >= Width - 48)
+            {
+                if (relY >= 84 && relY < 116) t = "复制这一行参数";
+                else if (relY >= 44 && relY < 76) t = "删除这一行参数";
+                else if (relY >= 4 && relY < 36) t = "编辑参数内容";
+            }
+            else if (p.X < Width - 60)
+            {
+                // 只有标题文字那一小段提示“点标题编辑”，其余文字区域提示用右侧编辑按钮
+                t = (relY >= 8 && relY < 28) ? "点击标题文字编辑" : "点击右侧编辑按钮编辑";
+            }
         }
         if (t != lastRowTipText) { lastRowTipText = t; rowTip.SetToolTip(this, t); }
     }
@@ -750,17 +759,26 @@ public class DataPanel : Control
                 isPlaceholder ? Color.FromArgb(180, 186, 196) : GlassUI.Muted,
                 TextFormatFlags.Left | TextFormatFlags.NoPrefix);
 
-            // 右侧竖排三个大图标：编辑、删除、复制
+            // 右侧竖排三个大图标：编辑、删除、复制（带淡色底，保证一直看得见）
             float iconX = Width - 47;
+            for (int k = 0; k < 3; k++)
+            {
+                var chip = new RectangleF(iconX, ry + 4 + k * 40, 32, 32);
+                using (var cp = GlassUI.Round(chip, 9))
+                using (var cb = new SolidBrush(Color.FromArgb(i == hover ? 255 : 246, 238, 244, 250)))
+                    g.FillPath(cb, cp);
+                if (i == hover)
+                {
+                    using (var pen = new Pen(Color.FromArgb(242, 168, 204), 1f))
+                    using (var cp = GlassUI.Round(chip, 9)) g.DrawPath(pen, cp);
+                }
+            }
             IconBank.Draw(g, "edit",
-                new RectangleF(iconX, ry + 4, 32, 32),
-                i == hover ? 1f : 0.55f);
+                new RectangleF(iconX, ry + 4, 32, 32), 1f);
             IconBank.Draw(g, "delete",
-                new RectangleF(iconX, ry + 44, 32, 32),
-                i == hover ? 1f : 0.6f);
+                new RectangleF(iconX, ry + 44, 32, 32), 0.95f);
             IconBank.Draw(g, "copy",
-                new RectangleF(iconX, ry + 84, 32, 32),
-                i == hover ? 1f : 0.7f);
+                new RectangleF(iconX, ry + 84, 32, 32), 0.9f);
         }
 
         if (rowDragging && rowDragTo >= 0)

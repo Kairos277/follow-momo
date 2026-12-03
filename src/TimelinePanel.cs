@@ -1,4 +1,4 @@
-﻿// 时间线列表：每行右侧带「编辑 / 删除」图标，支持拖动排序
+// 时间线列表：每行右侧带「编辑 / 删除」图标，支持拖动排序
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,6 +17,13 @@ public class TimelinePanel : Panel
     public event Action SelectionDismissed;
     int canceledAt;
     public bool IsRowSelected(int i) { return multi.Contains(i); }
+    public List<int> GetSelectedIndices()
+    {
+        var list = new List<int>();
+        foreach (var i in multi) if (i >= 0 && i < rows.Count) list.Add(i);
+        list.Sort();
+        return list;
+    }
     public int Count { get { return rows.Count; } }
     public void TriggerBatchDelete()
     {

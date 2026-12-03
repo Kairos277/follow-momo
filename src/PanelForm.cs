@@ -70,6 +70,7 @@ public class PanelForm : Form
     public event Action<List<string>> LibraryBatchDeleteRequested;
     public event Action<string, string> LibraryRenameTextRequested;
     public event Action<List<int>> StepBatchDeleteRequested;
+    public event Action<List<int>> StepBatchTimeRequested;
     public event Action<List<int>, int> StepBatchMoveRequested;
     public event Action<string> LibraryCoverFileRequested;
     public event Action<string> LibraryCoverScreenRequested;
@@ -87,6 +88,7 @@ public class PanelForm : Form
     PinkIconCircle btnLibrary;
     BatchSelectButton btnStepBatch;
     FloatingActionButton btnBatchDelete;
+    FloatingActionButton btnBatchTime;
     LibraryPanel lib;
     DataPanel dataPanel;
     bool showDataView;
@@ -261,6 +263,16 @@ public class PanelForm : Form
                 timeline.TriggerBatchDelete();
             }
             SyncBatchDeleteBtn();
+        };
+
+        btnBatchTime = new FloatingActionButton();
+        btnBatchTime.Visible = false;
+        Controls.Add(btnBatchTime);
+        btnBatchTime.BringToFront();
+        btnBatchTime.Click += (s, e) =>
+        {
+            var selected = timeline != null ? timeline.GetSelectedIndices() : new List<int>();
+            if (selected.Count > 0 && StepBatchTimeRequested != null) StepBatchTimeRequested(selected);
         };
 
         btnLibrary = new PinkIconCircle();
@@ -907,6 +919,19 @@ public class PanelForm : Form
             btnBatchDelete.BringToFront();
             btnBatchDelete.Invalidate();
         }
+        if (btnBatchTime != null)
+        {
+            bool showTime = show && !showDataView;
+            btnBatchTime.Visible = showTime;
+            if (showTime)
+            {
+                var r = BatchTimeBtnRect;
+                btnBatchTime.Text = "批量改时间";
+                btnBatchTime.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+                btnBatchTime.BringToFront();
+                btnBatchTime.Invalidate();
+            }
+        }
     }
 
     // 记录批量删除按钮位置供点击检测
@@ -920,6 +945,19 @@ public class PanelForm : Form
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
                 return new RectangleF(mainOff + 10, ClientSize.Height - 62 - sz.Height - 20,
                     sz.Width + 24, sz.Height + 10);
+            }
+        }
+    }
+
+    public RectangleF BatchTimeBtnRect
+    {
+        get
+        {
+            var d = BatchDeleteBtnRect;
+            using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
+            {
+                var sz = TextRenderer.MeasureText(CreateGraphics(), "批量改时间", f);
+                return new RectangleF(d.Right + 8, d.Y, sz.Width + 24, d.Height);
             }
         }
     }
@@ -1168,7 +1206,9 @@ public class PanelForm : Form
                     || tp.X >= f.timeline.Width - 14    // 滚动条不退出
                     || (f.btnStepBatch != null && f.btnStepBatch.Bounds.Contains(pt))
                     || f.BatchDeleteBtnRect.Contains(pt)
-                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt));
+                    || f.BatchTimeBtnRect.Contains(pt)
+                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
+                    || (f.btnBatchTime != null && f.btnBatchTime.Visible && f.btnBatchTime.Bounds.Contains(pt));
                 if (!keep) { f.timeline.SetBatchMode(false); f.UpdateStepBatchUi(); }
             }
             if (m.Msg != 0x020A && f.dataPanel != null && f.dataPanel.BatchMode)
@@ -1488,7 +1528,7 @@ public class PanelForm : Form
             if (inBatch)
             {
                 Rectangle listRect = showDataView ? dataPanel.Bounds : timeline.Bounds;
-                if (!listRect.Contains(e.Location) && !btnStepBatch.Bounds.Contains(e.Location) && !(btnBatchDelete != null && btnBatchDelete.Visible && btnBatchDelete.Bounds.Contains(e.Location)))
+                if (!listRect.Contains(e.Location) && !btnStepBatch.Bounds.Contains(e.Location) && !(btnBatchDelete != null && btnBatchDelete.Visible && btnBatchDelete.Bounds.Contains(e.Location)) && !(btnBatchTime != null && btnBatchTime.Visible && btnBatchTime.Bounds.Contains(e.Location)))
                 {
                     if (showDataView) { dataPanel.SetBatchMode(false); SyncBatchDeleteBtn(); }
                     else { timeline.SetBatchMode(false); UpdateStepBatchUi(); }
@@ -2020,6 +2060,7 @@ public class VectorButton : Control
         if (ImportGlyph) Icons.Import(g, ir, c); else Icons.Share(g, ir, c);
     }
 }
+
 
 
 

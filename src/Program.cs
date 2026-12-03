@@ -308,6 +308,7 @@ public class Controller
         Panel.LibraryBatchDeleteRequested += BatchDeleteFootprints;
         Panel.LibraryRenameTextRequested += RenameTimelineTo;
         Panel.StepBatchDeleteRequested += BatchDeleteSteps;
+        Panel.StepBatchTimeRequested += BatchEditStepTimes;
         Panel.StepBatchMoveRequested += BatchMoveSteps;
         Panel.LibraryCoverFileRequested += SetCoverFromFile;
         Panel.LibraryCoverScreenRequested += SetCoverFromScreen;
@@ -351,6 +352,7 @@ public class Controller
             rows = new List<StepRow>();
             loop = true;
             EnsureLibrary();
+            SeedBuiltInExamples();
             MigrateLegacyDataSidecars();
             Panel.OpenLibrary(BuildLibraryItems());
             // 以当前编辑好的「默认设置」卡片作为启动默认配置
@@ -1543,6 +1545,24 @@ public class Controller
         try { Directory.CreateDirectory(LibraryDir); Directory.CreateDirectory(CoversDir); } catch { }
     }
 
+    // 空配置目录首次启动时，把程序自带的三个示例复制进去；已有用户数据绝不覆盖
+    void SeedBuiltInExamples()
+    {
+        try
+        {
+            if (Directory.GetFiles(LibraryDir, "*.json").Length > 0) return;
+            string seedDir = Path.Combine(Program.ExeDir(), "samples", "library");
+            if (!Directory.Exists(seedDir)) return;
+            foreach (var f in Directory.GetFiles(seedDir, "*.json"))
+            {
+                string dst = Path.Combine(LibraryDir, Path.GetFileName(f));
+                if (!File.Exists(dst)) File.Copy(f, dst);
+            }
+            Log.Write("已写入内置示例足迹");
+        }
+        catch (Exception ex) { Log.Write("写入内置示例失败：" + ex.Message); }
+    }
+
     string CreateBlankTimeline(string name)
     {
         EnsureLibrary();
@@ -2062,9 +2082,44 @@ public class Controller
         }
         catch (Exception ex) { Log.Write("批量移动失败：" + ex); }
     }
-    void BatchDeleteSteps(List<int> list)
+    void BatchEditStepTimes(List<int> list)
     {
         if (BlockedByRecording()) return;
+        if (config == null || list == null || list.Count == 0) return;
+        var sel = new List<int>();
+        foreach (var i in list) if (i >= 0 && i < config.Steps.Count && !sel.Contains(i)) sel.Add(i);
+        sel.Sort();
+        if (sel.Count == 0) return;
+
+        using (var dlg = new BatchTimeForm(sel.Count))
+        {
+            if (dlg.ShowDialog(Panel) != DialogResult.OK) return;
+            if (!dlg.ApplyAt && !dlg.ApplyDuration)
+            {
+                Panel.ShowToast("没有选择要修改的项目");
+                return;
+            }
+            StopPlaybackIfRunning();
+            foreach (var i in sel)
+            {
+                var s = config.Steps[i];
+                if (dlg.ApplyAt)
+                {
+                    s.At = Math.Max(0, dlg.UniformAt ? dlg.AtValue : s.At + dlg.AtValue);
+                    s.AtExplicit = true;
+                }
+                if (dlg.ApplyDuration) s.Duration = Math.Max(1, dlg.DurationValue);
+            }
+            SaveSteps("已批量修改喵步时间");
+            currentStep = -1;
+            SetOverlayVisible(false);
+            UpdatePanel(true);
+            Panel.ShowToast("已修改 " + sel.Count + " 个喵步的时间");
+        }
+    }
+
+    void BatchDeleteSteps(List<int> list)
+    {        if (BlockedByRecording()) return;
         StopPlaybackIfRunning();
         if (list == null || list.Count == 0) return;
         if (MessageBox.Show(Panel, "删除选中的 " + list.Count + " 个喵步？", "确认批量删除", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
