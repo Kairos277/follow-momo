@@ -150,6 +150,13 @@ public class DataPanel : Control
     DataRow clipRow;
     List<DataRow> initialRows;
     string dataContextKey = "";
+    class ContextHistory
+    {
+        public List<string> Undo = new List<string>();
+        public List<string> Redo = new List<string>();
+    }
+    readonly Dictionary<string, ContextHistory> contextHistories =
+        new Dictionary<string, ContextHistory>(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, HashSet<string>> copiedMarksByContext =
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
@@ -157,7 +164,24 @@ public class DataPanel : Control
     {
         string k = key ?? "";
         if (string.Equals(k, dataContextKey, StringComparison.OrdinalIgnoreCase)) return;
+
+        // 按卡片分别保存撤销/重做栈：切换足迹后再切回来，历史仍在
+        if (!string.IsNullOrEmpty(dataContextKey))
+        {
+            var old = new ContextHistory();
+            foreach (var s in undoStack) old.Undo.Add(s);
+            foreach (var s in redoStack) old.Redo.Add(s);
+            contextHistories[dataContextKey] = old;
+        }
         dataContextKey = k;
+        undoStack.Clear();
+        redoStack.Clear();
+        ContextHistory history;
+        if (contextHistories.TryGetValue(k, out history))
+        {
+            for (int i = history.Undo.Count - 1; i >= 0; i--) undoStack.Push(history.Undo[i]);
+            for (int i = history.Redo.Count - 1; i >= 0; i--) redoStack.Push(history.Redo[i]);
+        }
         Invalidate();
     }
 
@@ -205,11 +229,17 @@ public class DataPanel : Control
     public bool CanUndo { get { return undoStack.Count > 0; } }
     public bool CanRedo { get { return redoStack.Count > 0; } }
     void NotifyHistory() { if (HistoryChanged != null) HistoryChanged(); }
-    public void ResetHistory() { undoStack.Clear(); redoStack.Clear(); NotifyHistory(); }
+    public void ResetHistory()
+    {
+        undoStack.Clear(); redoStack.Clear();
+        if (!string.IsNullOrEmpty(dataContextKey)) contextHistories.Remove(dataContextKey);
+        NotifyHistory();
+    }
     public void ResetForNewContext()
     {
+        // 只清空当前显示的数据；撤销/重做历史仍按上下文保留
         rows.Clear(); userEdited = false; active = -1; scrollY = 0;
-        undoStack.Clear(); redoStack.Clear(); NotifyHistory(); Invalidate();
+        NotifyHistory(); Invalidate();
     }
     readonly Stack<string> undoStack = new Stack<string>();
     readonly Stack<string> redoStack = new Stack<string>();
@@ -359,7 +389,7 @@ public class DataPanel : Control
         scrollY = 0;
         sampleLen = 0;
         foreach (var r in rows) sampleLen = Math.Max(sampleLen, string.IsNullOrEmpty(r.Param) ? 0 : r.Param.Length);
-        undoStack.Clear(); redoStack.Clear(); NotifyHistory();
+        NotifyHistory();
         RecalcRowHeight();
         UpdateScroll();
         Invalidate();
