@@ -19,9 +19,11 @@ FollowMomo.exe
 /_*.png
 
 /docs/archive/
+/docs/internal/
 # IDE
 .vs/
 *.user
 *.suo
+
 
 

@@ -1,4 +1,4 @@
-﻿// 入口 + 控制器 + 自检截图
+// 入口 + 控制器 + 自检截图
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -2797,19 +2797,7 @@ public static class SelfTest
                 Application.DoEvents();
                 using (var tb = sp.CaptureToolbar())
                 {
-                    string path2 = Path.Combine(outDir, "picker-toolbar.png");
-                    using (var composed = new Bitmap(tb.Width + 48, tb.Height + 48))
-                    {
-                        using (var g = Graphics.FromImage(composed))
-                        {
-                            using (var bg = new LinearGradientBrush(new Rectangle(0, 0, composed.Width, composed.Height),
-                                Color.FromArgb(238, 242, 248), Color.FromArgb(250, 244, 247), LinearGradientMode.Vertical))
-                                g.FillRectangle(bg, 0, 0, composed.Width, composed.Height);
-                            g.DrawImage(tb, 24, 24);
-                        }
-                        composed.Save(path2, ImageFormat.Png);
-                    }
-                    Console.WriteLine("saved " + path2);
+                    Console.WriteLine("picker-toolbar capture ok " + tb.Width + "x" + tb.Height);
                 }
                 sp.Hide();
                 sp.Close();
@@ -2871,15 +2859,27 @@ public static class SelfTest
                 TextRenderer.DrawText(g, "⚙", gf, new Rectangle(1178, 23, 24, 24), Color.White,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
 
-            // 左侧导航（对应第 2 步）
-            using (var nav = new SolidBrush(Color.FromArgb(244, 226, 235)))
-                g.FillRectangle(nav, win.X + 18, win.Y + 68, 196, 488);
+            // 左侧通知面板（对应第 2 步的实际挖孔位置）
+            var side = new Rectangle(18, 198, 306, 196);
+            using (var shadow = new SolidBrush(Color.FromArgb(45, 0, 0, 0)))
+            using (var sp = GlassUI.Round(new RectangleF(side.X + 5, side.Y + 7, side.Width, side.Height), 18))
+                g.FillPath(shadow, sp);
+            using (var sidePath = GlassUI.Round(side, 18))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(250, 248, 251))) g.FillPath(b, sidePath);
+                using (var pen = new Pen(Color.FromArgb(226, 214, 222), 1f)) g.DrawPath(pen, sidePath);
+            }
+            using (var sideTitle = new Font("Microsoft YaHei", 10f, FontStyle.Bold))
+                TextRenderer.DrawText(g, "通知中心", sideTitle, new Rectangle(40, 212, 180, 24),
+                    Color.FromArgb(70, 70, 88));
+            using (var selected = new SolidBrush(Color.FromArgb(250, 226, 238)))
+                g.FillRectangle(selected, 38, 259, 243, 54);
             using (var navFont = new Font("Microsoft YaHei", 11f))
             {
-                TextRenderer.DrawText(g, "通知", navFont, new Rectangle(win.X + 40, win.Y + 105, 120, 28),
-                    Color.FromArgb(80, 80, 96));
-                TextRenderer.DrawText(g, "专注模式", navFont, new Rectangle(win.X + 40, win.Y + 168, 120, 28),
-                    Color.FromArgb(80, 80, 96));
+                TextRenderer.DrawText(g, "通知", navFont, new Rectangle(58, 274, 120, 26),
+                    Color.FromArgb(90, 70, 84));
+                TextRenderer.DrawText(g, "专注模式", navFont, new Rectangle(58, 330, 120, 26),
+                    Color.FromArgb(120, 112, 124));
             }
 
             // 中间开关（对应第 3 步）

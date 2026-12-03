@@ -6,7 +6,7 @@
 - 运行时只需要 Windows 10/11 自带的 .NET Framework；
 - 界面为浅色磨砂玻璃风格，支持托盘、快捷键、时间线、喵数参数、录制与自检。
 
-> 这是本机可运行的交付版本；界面截图在 `docs/`，用户说明见 [新手必读.md](新手必读.md)。
+> 这是本机可运行的交付版本；界面截图在 `docs/`。
 >
 > **第一次从 GitHub 使用？** 请看 [从点开链接到开始使用：新手安装指南](安装指南-从GitHub下载.md)。
 
@@ -64,8 +64,7 @@ SPOTLIGHT_NO_PANEL=1                    只显示蒙层，不自动弹出控制�
 
 - 用户配置、封面截图、运行时日志位于本地 `config/` 与 `运行日志.txt`；
 - 这些文件包含个人桌面内容，**不要提交到 GitHub**（仓库已用 `.gitignore` 排除）；
-- 详细说明见 [PRIVACY.md](PRIVACY.md)；
-- 录制功能可能调用可选的 `input-interval-recorder` 工具，详见 [录制读秒说明](docs/录制读秒-精确计时接入说明.md)。
+- 详细说明见 [PRIVACY.md](PRIVACY.md)。
 
 ## 开发
 
@@ -76,12 +75,9 @@ FollowMomo.exe --selftest docs
 
 源码在 `src/`，图标在 `icons/`，应用图标为 `catpaw.ico`，示例配置在 `samples/`。
 
-## 版本与发布
+## 版本
 
-- [CHANGELOG.md](CHANGELOG.md)
-- [质量审计与测试记录](docs/质量审计与测试记录-20261202.md)
-- [GitHub 上架待办清单](docs/GitHub上架待办清单.md)
-- [功能演示视频脚本](docs/功能演示视频脚本.md)\n- [发布记录 v0.1.0](docs/发布记录-v0.1.0.md)
+当前版本：`v0.1.0`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 
