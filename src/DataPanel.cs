@@ -148,6 +148,7 @@ public class DataPanel : Control
         ShowToast("已复制喵数参数");
     }
     DataRow clipRow;
+    List<DataRow> initialRows;
     string dataContextKey = "";
     readonly Dictionary<string, HashSet<string>> copiedMarksByContext =
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
@@ -236,8 +237,36 @@ public class DataPanel : Control
     }
     public void Undo() { if (undoStack.Count == 0) { ShowToast("没有可撤销的喵数操作"); return; } redoStack.Push(ser.Serialize(rows)); Restore(undoStack.Pop()); NotifyHistory(); ShowToast("已撤销喵数修改"); }
     public void Redo() { if (redoStack.Count == 0) { ShowToast("没有可重做的喵数操作"); return; } undoStack.Push(ser.Serialize(rows)); Restore(redoStack.Pop()); NotifyHistory(); ShowToast("已重做喵数修改"); }
-    public void Reset() { Snapshot(); rows.Clear(); Invalidate(); NotifyHistory(); ShowToast("已清空喵数参数"); }
+    public void Reset() { RestoreInitial(); }
+    public void RestoreInitial()
+    {
+        if (initialRows == null) { ShowToast("没有可恢复的初始喵数"); return; }
+        Snapshot();
+        rows = CloneRows(initialRows);
+        userEdited = true;
+        active = -1;
+        NotifyHistory();
+        Invalidate();
+        ShowToast("已恢复初始喵数");
+    }
+    public void Clear()
+    {
+        Snapshot();
+        rows.Clear();
+        userEdited = true;
+        active = -1;
+        NotifyHistory();
+        Invalidate();
+        ShowToast("已清空喵数参数");
+    }
     public void Save() { CommitEdit(); Snapshot(); Invalidate(); }   // 先提交编辑框，避免手动保存遗漏正在输入的内容
+    static List<DataRow> CloneRows(List<DataRow> source)
+    {
+        var copy = new List<DataRow>();
+        if (source == null) return copy;
+        foreach (var r in source) copy.Add(new DataRow { Title = r.Title, Param = r.Param });
+        return copy;
+    }
     public bool IsRowAt(Point p)
     {
         for (int i = 0; i < rows.Count; i++)
@@ -289,6 +318,7 @@ public class DataPanel : Control
     {
         CommitEdit();
         rows = dataRows ?? new List<DataRow>();
+        initialRows = CloneRows(rows);
         undoStack.Clear(); redoStack.Clear(); NotifyHistory();
         scrollY = 0;
         UpdateScroll();
@@ -301,6 +331,7 @@ public class DataPanel : Control
         rows = new List<DataRow>();
         for (int i = 0; i < count; i++)
             rows.Add(new DataRow { Title = "参数 " + (i + 1), Param = sampleParam });
+        initialRows = CloneRows(rows);
         scrollY = 0;
         userEdited = false;
         active = -1;
@@ -322,6 +353,7 @@ public class DataPanel : Control
         CommitEdit();
         rows = new List<DataRow>();
         if (list != null) foreach (var r in list) rows.Add(new DataRow { Title = r.Title, Param = r.Param });
+        initialRows = CloneRows(rows);
         userEdited = true;
         active = -1;
         scrollY = 0;

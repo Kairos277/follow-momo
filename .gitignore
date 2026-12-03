@@ -20,10 +20,12 @@ FollowMomo.exe
 
 /docs/archive/
 /docs/internal/
+/docs/color-picker.png
 # IDE
 .vs/
 *.user
 *.suo
+
 
 
 

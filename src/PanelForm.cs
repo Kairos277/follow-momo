@@ -81,7 +81,7 @@ public class PanelForm : Form
     TimelinePanel timeline;
     TriangleButton btnPrev, btnNext;
     CircleButton btnPlay, btnReplay, btnLoop, btnRec, btnClose;
-    IconButton btnUndo, btnRedo, btnReset, btnSave;
+    IconButton btnUndo, btnRedo, btnReset, btnSave, btnClear;
     PinkIconCircle btnAdd;
     // btnClose 无底色粉色 X
     PinkIconCircle btnLibrary;
@@ -359,7 +359,7 @@ public class PanelForm : Form
         btnSave = new IconButton();
         btnSave.Kind = IconKind.Save;
         int barY = ClientSize.Height - 53;
-        int barW = 4 * 30 + 3 * 10;  // 150px total for 4 icons
+        int barW = 5 * 30 + 4 * 10;  // 190px total for 5 icons
         // 在右面板区域内居中（两个粉色圆按钮之间）
         int panelLeft = mainOff + 44 + 16;
         int panelRight = mainOff + 456 - 16 - 44;
@@ -376,6 +376,11 @@ public class PanelForm : Form
         btnReset = new IconButton();
         btnReset.Kind = IconKind.Reset;
         btnReset.SetBounds(barX + 120, barY, 30, 30);
+
+        btnClear = new IconButton();
+        btnClear.Kind = IconKind.Clear;
+        btnClear.Visible = false;
+        btnClear.SetBounds(barX + 160, barY, 30, 30);
 
         btnClose = new CircleButton();
         btnClose.Icon = CircleButton.IconKind2.Close;
@@ -427,6 +432,7 @@ public class PanelForm : Form
         Controls.Add(btnUndo);
         Controls.Add(btnRedo);
         Controls.Add(btnReset);
+        Controls.Add(btnClear);
         Controls.Add(btnClose);
         Controls.Add(lblError);
 
@@ -436,6 +442,7 @@ public class PanelForm : Form
         btnUndo.Click += (s, e) => { if (showDataView) { dataPanel.Undo(); return; } if (UndoRequested != null) UndoRequested(); };
         btnRedo.Click += (s, e) => { if (showDataView) { dataPanel.Redo(); return; } if (RedoRequested != null) RedoRequested(); };
         btnReset.Click += (s, e) => { if (showDataView) { dataPanel.Reset(); return; } if (ResetRequested != null) ResetRequested(); };
+        btnClear.Click += (s, e) => { if (showDataView && dataPanel != null) dataPanel.Clear(); };
         btnSave.Click += (s, e) =>
         {
             if (showDataView)
@@ -511,6 +518,8 @@ public class PanelForm : Form
         SetTipText(btnUndo, "撤销（Ctrl+Z）");
         SetTipText(btnRedo, "重做（Ctrl+Y）");
         SetTipText(btnReset, "恢复");
+        SetTipText(btnClear, "清空喵数");
+        SetTipText(btnReset, "恢复默认设置");
 
 
         // 拖动窗口：标题区域和空白处
@@ -1238,6 +1247,13 @@ public class PanelForm : Form
         ApplyHistoryVisibility();
     }
 
+    // 喵数/喵步视图切换：保留当前喵数内容和撤销/重做历史，不重新读文件
+    public void AfterViewSwitch()
+    {
+        ClearToasts();
+        ApplyHistoryVisibility();
+    }
+
     public void ExitTransientStates()
     {
         if (playing) { playing = false; Emit("stop"); }
@@ -1423,6 +1439,8 @@ public class PanelForm : Form
                 showDataView = !showDataView;
                 timeline.Visible = !showDataView;
                 dataPanel.Visible = showDataView;
+                if (btnClear != null) btnClear.Visible = showDataView;
+                SetTipText(btnReset, showDataView ? "恢复初始喵数" : "恢复默认设置");
                 ApplyHistoryVisibility();
                 // 喵数视图下隐藏播放器和进度条
                 btnPlay.Visible = !showDataView;
@@ -1437,7 +1455,7 @@ public class PanelForm : Form
                 btnStepBatch.SetBounds(mainOff + 456 - 72, 22, 28, 28);
                 if (showDataView) dataPanel.BringToFront();
                 else timeline.BringToFront();
-                AfterContextSwitch();
+                AfterViewSwitch();
                 Invalidate();
                 return;
             }

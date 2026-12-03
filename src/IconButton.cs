@@ -1,10 +1,10 @@
-﻿// 图标按钮：用 GDI+ 画简单的矢量图标（撤销/重做/恢复默认/吸色笔/喇叭）
+// 图标按钮：用 GDI+ 画简单的矢量图标（撤销/重做/恢复默认/吸色笔/喇叭）
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
-public enum IconKind { Undo, Redo, Reset, Save, Export, Import, Eyedropper, Speaker, Palette }
+public enum IconKind { Undo, Redo, Reset, Save, Export, Import, Eyedropper, Speaker, Palette, Clear }
 
 public class IconButton : Control
 {
@@ -36,7 +36,7 @@ public class IconButton : Control
         // 无白底，只画图标本身（hover 时轻微提亮）
         var c = on ? (hover ? GlassUI.Ink : GlassUI.Muted) : Color.FromArgb(165, 172, 182);
         var ir = new RectangleF(Width / 2f - 10f, Height / 2f - 10f, 20f, 20f);
-        string pn = Kind == IconKind.Save ? "save" : Kind == IconKind.Undo ? "undo" : Kind == IconKind.Redo ? "redo" : Kind == IconKind.Reset ? "reset-default" : Kind == IconKind.Export ? "export" : Kind == IconKind.Import ? "import" : null;
+        string pn = Kind == IconKind.Save ? "save" : Kind == IconKind.Undo ? "undo" : Kind == IconKind.Redo ? "redo" : Kind == IconKind.Reset ? "reset-default" : Kind == IconKind.Export ? "export" : Kind == IconKind.Import ? "import" : Kind == IconKind.Clear ? "delete" : null;
         if (pn != null && IconBank.Load(pn) != null) { IconBank.Draw(g, pn, new RectangleF(Width / 2f - 13f, Height / 2f - 13f, 26f, 26f), on ? 1f : 0.28f); return; }
         switch (Kind)
         {
@@ -44,6 +44,7 @@ public class IconButton : Control
             case IconKind.Undo: Icons.Undo(g, ir, c, false); break;
             case IconKind.Redo: Icons.Undo(g, ir, c, true); break;
             case IconKind.Reset: Icons.ResetDefault(g, ir, c); break;
+            case IconKind.Clear: Icons.Delete(g, ir, c); break;
             case IconKind.Eyedropper: DrawEyedropper(g, c); break;
             case IconKind.Speaker: DrawSpeaker(g, c); break;
             case IconKind.Palette: DrawPalette(g); break;
