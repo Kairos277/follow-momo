@@ -1,8 +1,9 @@
-﻿// 入口 + 控制器 + 自检截图
+// 入口 + 控制器 + 自检截图
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -1009,6 +1010,7 @@ public class Controller
         string n = Panel.SelectedLibraryName;
         if (string.IsNullOrEmpty(n)) { Panel.ShowLibraryToast("请先选中一张大喵足迹"); return; }
         clipFootprint = n; clipFootprintCut = false;
+        Panel.SetFootprintClipboardAvailable(true);
         Panel.ShowLibraryToast("已复制足迹「" + n + "」");
     }
 
@@ -1017,6 +1019,7 @@ public class Controller
         string n = Panel.SelectedLibraryName;
         if (string.IsNullOrEmpty(n)) { Panel.ShowLibraryToast("请先选中一张大喵足迹"); return; }
         clipFootprint = n; clipFootprintCut = true;
+        Panel.SetFootprintClipboardAvailable(true);
         Panel.ShowLibraryToast("已剪切足迹「" + n + "」");
     }
 
@@ -1038,6 +1041,7 @@ public class Controller
             catch (Exception ex) { Log.Write("剪切粘贴删除原足迹失败：" + ex.Message); }
         }
         clipFootprint = null; clipFootprintCut = false;
+        Panel.SetFootprintClipboardAvailable(false);
     }
 
 
@@ -2074,7 +2078,7 @@ public class Controller
         try
         {
             string src = Path.Combine(LibraryDir, name + ".json");
-            if (!File.Exists(src)) return;
+            if (!File.Exists(src)) { Panel.ShowLibraryToast("找不到要复制的足迹文件"); return; }
             string baseName = name + " 副本";
             string dst = Path.Combine(LibraryDir, baseName + ".json");
             int i = 2;
@@ -2707,22 +2711,35 @@ public static class SelfTest
         var screen = new Rectangle(0, 0, 1280, 720);
         int[] times = new int[] { 1500, 5000, 10600, 13500 };
         string[] names = new string[] { "step1", "step2", "step3-preset2", "step4" };
-        for (int i = 0; i < times.Length; i++)
+        using (var demo = DemoBackdrop(screen.Width, screen.Height))
         {
-            using (var bmp = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppPArgb))
+            for (int i = 0; i < times.Length; i++)
             {
-                var states = timeline.StatesAt(times[i]);
-                Draw.RenderFrame(bmp, screen, states, false);
-                string path = Path.Combine(outDir, "preview-" + names[i] + ".png");
-                bmp.Save(path, ImageFormat.Png);
-                Console.WriteLine("saved " + path + "  states=" + states.Count);
+                using (var frame = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppPArgb))
+                using (var bmp = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppPArgb))
+                {
+                    var states = timeline.StatesAt(times[i]);
+                    Draw.RenderFrame(frame, screen, states, false);
+                    using (var g = Graphics.FromImage(bmp))
+                    {
+                        g.DrawImage(demo, 0, 0);
+                        g.DrawImage(frame, 0, 0);
+                    }
+                    string path = Path.Combine(outDir, "preview-" + names[i] + ".png");
+                    bmp.Save(path, ImageFormat.Png);
+                    Console.WriteLine("saved " + path + "  states=" + states.Count);
+                }
             }
         }
 
-        // 面板
+        // 面板（带示例足迹库，展示真实完整控制台）
         using (var panel = new PanelForm())
         {
             panel.Show();
+            var libraryItems = new List<LibItem>();
+            libraryItems.Add(new LibItem { Name = "示例足迹", Info = config.Steps.Count + " 步" });
+            panel.OpenLibrary(libraryItems);
+            panel.RefreshLibrary(libraryItems, "示例足迹");
             var st = new ControllerState();
             st.Total = config.TotalDuration;
             st.Time = 4300;
@@ -2738,8 +2755,10 @@ public static class SelfTest
             }
             st.Current = 1;
             st.StepText = st.Steps[1].Text;
-            st.Info = "配置：" + cfgPath;
+            st.Info = "示例足迹 · " + config.Steps.Count + " 步";
+            panel.SetTimelineName("示例足迹");
             panel.UpdateState(st);
+            Application.DoEvents();
             using (var bmp = new Bitmap(panel.ClientSize.Width, panel.ClientSize.Height))
             {
                 panel.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
@@ -2779,7 +2798,17 @@ public static class SelfTest
                 using (var tb = sp.CaptureToolbar())
                 {
                     string path2 = Path.Combine(outDir, "picker-toolbar.png");
-                    tb.Save(path2, ImageFormat.Png);
+                    using (var composed = new Bitmap(tb.Width + 48, tb.Height + 48))
+                    {
+                        using (var g = Graphics.FromImage(composed))
+                        {
+                            using (var bg = new LinearGradientBrush(new Rectangle(0, 0, composed.Width, composed.Height),
+                                Color.FromArgb(238, 242, 248), Color.FromArgb(250, 244, 247), LinearGradientMode.Vertical))
+                                g.FillRectangle(bg, 0, 0, composed.Width, composed.Height);
+                            g.DrawImage(tb, 24, 24);
+                        }
+                        composed.Save(path2, ImageFormat.Png);
+                    }
                     Console.WriteLine("saved " + path2);
                 }
                 sp.Hide();
@@ -2807,7 +2836,75 @@ public static class SelfTest
             picker.Close();
         }
     }
+
+    // 自检预览用的中性演示背景：不包含任何真实桌面/个人内容
+    static Bitmap DemoBackdrop(int w, int h)
+    {
+        var bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var bg = new LinearGradientBrush(new Rectangle(0, 0, w, h),
+                Color.FromArgb(65, 76, 118), Color.FromArgb(164, 120, 145), LinearGradientMode.ForwardDiagonal))
+                g.FillRectangle(bg, 0, 0, w, h);
+
+            var win = new Rectangle(148, 66, 984, 588);
+            using (var shadow = new SolidBrush(Color.FromArgb(55, 0, 0, 0)))
+            using (var sp = GlassUI.Round(new RectangleF(win.X + 8, win.Y + 10, win.Width, win.Height), 24))
+                g.FillPath(shadow, sp);
+            using (var wp = GlassUI.Round(win, 24))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(248, 250, 253))) g.FillPath(b, wp);
+                using (var pen = new Pen(Color.FromArgb(210, 220, 230), 1.2f)) g.DrawPath(pen, wp);
+            }
+
+            using (var bar = new SolidBrush(Color.FromArgb(238, 241, 247)))
+                g.FillRectangle(bar, win.X, win.Y, win.Width, 46);
+            using (var titleFont = new Font("Microsoft YaHei", 12f, FontStyle.Bold))
+                TextRenderer.DrawText(g, "示例窗口 · 公开演示背景", titleFont,
+                    new Rectangle(win.X + 22, win.Y + 12, 360, 24), Color.FromArgb(45, 52, 70));
+
+            // 右上角设置按钮（对应第 1 步的挖孔）
+            using (var gear = new SolidBrush(Color.FromArgb(242, 168, 204)))
+                g.FillEllipse(gear, 1168, 16, 44, 44);
+            using (var gf = new Font("Microsoft YaHei", 10f, FontStyle.Bold))
+                TextRenderer.DrawText(g, "⚙", gf, new Rectangle(1178, 23, 24, 24), Color.White,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+            // 左侧导航（对应第 2 步）
+            using (var nav = new SolidBrush(Color.FromArgb(244, 226, 235)))
+                g.FillRectangle(nav, win.X + 18, win.Y + 68, 196, 488);
+            using (var navFont = new Font("Microsoft YaHei", 11f))
+            {
+                TextRenderer.DrawText(g, "通知", navFont, new Rectangle(win.X + 40, win.Y + 105, 120, 28),
+                    Color.FromArgb(80, 80, 96));
+                TextRenderer.DrawText(g, "专注模式", navFont, new Rectangle(win.X + 40, win.Y + 168, 120, 28),
+                    Color.FromArgb(80, 80, 96));
+            }
+
+            // 中间开关（对应第 3 步）
+            using (var toggle = new SolidBrush(Color.FromArgb(242, 168, 204)))
+            using (var tp = GlassUI.Round(new RectangleF(560, 226, 90, 36), 18)) g.FillPath(toggle, tp);
+            using (var knob = new SolidBrush(Color.White))
+                g.FillEllipse(knob, 618, 231, 26, 26);
+            using (var body = new Font("Microsoft YaHei", 11f))
+                TextRenderer.DrawText(g, "打开专注模式", body, new Rectangle(560, 276, 220, 28),
+                    Color.FromArgb(90, 90, 106));
+
+            // 底部主按钮（对应第 4 步）
+            using (var btn = new SolidBrush(Color.FromArgb(242, 168, 204)))
+            using (var bp = GlassUI.Round(new RectangleF(920, 574, 170, 46), 23)) g.FillPath(btn, bp);
+            using (var bf = new Font("Microsoft YaHei", 10f, FontStyle.Bold))
+                TextRenderer.DrawText(g, "开始演示", bf, new Rectangle(920, 586, 170, 24),
+                    Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+            using (var faint = new SolidBrush(Color.FromArgb(70, 255, 255, 255)))
+                g.DrawString("preview · clean demo backdrop", new Font("Segoe UI", 8f), faint, 152, 668);
+        }
+        return bmp;
+    }
 }
+
 
 
 

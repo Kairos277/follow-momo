@@ -1,4 +1,4 @@
-﻿// 全屏步骤编辑器：选框 + 实时预览 + 形状/边框/颜色/文字/描边闪烁，全部在选框附近操作
+// 全屏步骤编辑器：选框 + 实时预览 + 形状/边框/颜色/文字/描边闪烁，全部在选框附近操作
 // 勾 = 确定（同 Enter），叉 = 取消（同 Esc）
 using System;
 using System.Collections.Generic;
@@ -229,7 +229,22 @@ public class StepPickerForm : Form
     public Bitmap CaptureToolbar()
     {
         var bmp = new Bitmap(toolbar.Width, toolbar.Height);
-        toolbar.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.Transparent);
+            // 工具栏本身是透明控件；直接 DrawToBitmap 会把背后的桌面也画进来，
+            // 这里只绘制工具栏背景和它自己的子控件。
+            PaintGlassBar(toolbar, new PaintEventArgs(g, new Rectangle(0, 0, bmp.Width, bmp.Height)));
+            foreach (Control c in toolbar.Controls)
+            {
+                if (!c.Visible || c.Width <= 0 || c.Height <= 0) continue;
+                using (var cb = new Bitmap(c.Width, c.Height))
+                {
+                    c.DrawToBitmap(cb, new Rectangle(0, 0, cb.Width, cb.Height));
+                    g.DrawImage(cb, c.Left, c.Top);
+                }
+            }
+        }
         return bmp;
     }
 

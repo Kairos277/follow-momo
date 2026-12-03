@@ -1,4 +1,4 @@
-﻿// 蒙层控制台：iOS 磨砂玻璃拟态风格（大圆角、半透明、细白描边、柔和阴影、薄荷绿强调）
+// 蒙层控制台：iOS 磨砂玻璃拟态风格（大圆角、半透明、细白描边、柔和阴影、薄荷绿强调）
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -107,6 +107,9 @@ public class PanelForm : Form
 
     public string SelectedLibraryName { get { return lib == null ? null : lib.SelectedName; } }
     public bool HasSelectedFootprint { get { return !string.IsNullOrEmpty(SelectedLibraryName); } }
+
+    bool footprintClipAvailable;
+    public void SetFootprintClipboardAvailable(bool on) { footprintClipAvailable = on; }
 
     public bool AllowWhenNoFootprint(Point pt, Control c)
     {
@@ -576,6 +579,16 @@ public class PanelForm : Form
             ctx = ContextAt(PointToClient(MousePosition));
         if (ctx == EditContext.None)
             ctx = showDataView ? EditContext.Data : EditContext.Timeline;
+
+        // 足迹剪贴板有内容时，Ctrl+V 即使当前没选中卡片也能粘贴；避免复制后选区丢失导致无反应
+        if ((keyData & Keys.Control) == Keys.Control
+            && (keyData & Keys.KeyCode) == Keys.V
+            && footprintClipAvailable
+            && (ctx == EditContext.Library || selectedStep < 0))
+        {
+            if (LibraryPasteShortcutRequested != null) LibraryPasteShortcutRequested();
+            return true;
+        }
 
         if ((keyData & Keys.Control) == Keys.Control)
         {
