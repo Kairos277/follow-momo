@@ -6,7 +6,7 @@
 - 运行时只需要 Windows 10/11 自带的 .NET Framework；
 - 界面为浅色磨砂玻璃风格，支持托盘、快捷键、时间线、喵数参数、录制与自检。
 
-> 这是本机可运行的交付版本；界面截图在 `docs/`。
+> 这是本机可运行的版本；界面截图在 `docs/`。
 >
 > **第一次从 GitHub 使用？** 请看 [从点开链接到开始使用：新手安装指南](安装指南-从GitHub下载.md)。
 
@@ -76,10 +76,6 @@ FollowMomo.exe --selftest docs
 ```
 
 源码在 `src/`，图标在 `icons/`，应用图标为 `catpaw.ico`，示例配置在 `samples/`。
-
-## 版本
-
-当前版本：`v0.1.0`，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 
