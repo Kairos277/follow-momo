@@ -17,7 +17,7 @@ Mac 用户目前只能通过 Windows 虚拟机、CrossOver/Wine 或远程 Window
 ## 第一次使用（GitHub 新手）
 
 1. 打开仓库右侧 **Releases（发行版）**；
-2. 下载最新版本的 `FollowMomo-v0.1.0-windows.zip`；
+2. 在 **Assets** 里下载 `FollowMomo-v*-windows.zip`（文件名带版本号，选最新那个即可）；
 3. 解压到普通文件夹；
 4. 双击 `FollowMomo.exe`，开始使用。
 

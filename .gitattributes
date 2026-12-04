@@ -1,0 +1,14 @@
+# 统一行尾：Windows 脚本和源码固定 CRLF，避免在 macOS/Linux 上被改成 LF 后 .bat 失效
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.cs    text eol=crlf
+*.sln   text eol=crlf
+*.csproj text eol=crlf
+
+# 二进制文件不做换行转换和 diff
+*.ico   binary
+*.png   binary
+*.jpg   binary
+*.exe   binary
+*.zip   binary
+*.pfx   binary

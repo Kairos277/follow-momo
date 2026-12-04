@@ -47,11 +47,9 @@
 
 ### A2. 下载 zip
 
-进入 Release 页面后，找到 **Assets** 区域，点击：
+进入 Release 页面后，找到 **Assets** 区域，点击名字形如 `FollowMomo-v<版本号>-windows.zip` 的那个文件（例如 `FollowMomo-v0.2.0-windows.zip`）：文件名带版本号，认**最新**的一个就行。
 
-```
-FollowMomo-v0.1.0-windows.zip
-```
+> 别下载 `Source code (zip)` 和 `Source code (tar.gz)`，那两个是源码。
 
 ⚠️ **不要点绿色的 `Code` 按钮 → `Download ZIP`**。
 那个下载的是源码，拿到手没有现成的程序，双击会当场编译，容易失败——那是给开发者用的。
