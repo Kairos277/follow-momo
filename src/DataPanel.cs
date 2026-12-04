@@ -340,8 +340,21 @@ public class DataPanel : Control
     public void SetBatchMode(bool on)
     {
         BatchMode = on;
-        if (!on) multi.Clear();
+        if (!on) { multi.Clear(); batchAnchor = -1; batchLast = -1; }
         Invalidate();
+    }
+    int batchAnchor = -1;
+    int batchLast = -1;
+    public bool CanSelectRange { get { return batchAnchor >= 0 && batchLast >= 0; } }
+    public void SelectRangeToLast()
+    {
+        if (batchAnchor < 0 || batchLast < 0) return;
+        int a = Math.Min(batchAnchor, batchLast);
+        int b = Math.Max(batchAnchor, batchLast);
+        multi.Clear();
+        for (int i = a; i <= b && i < rows.Count; i++) multi.Add(i);
+        Invalidate();
+        if (SelectionChanged != null) SelectionChanged(multi.Count);
     }
 
     public void SetRows(List<DataRow> dataRows)
@@ -545,7 +558,10 @@ public class DataPanel : Control
                 // 批量模式下：点击行切换选中
                 if (BatchMode)
                 {
+                    batchLast = i;
+                    if (batchAnchor < 0) batchAnchor = i;
                     if (multi.Contains(i)) multi.Remove(i); else multi.Add(i);
+                    if (multi.Count == 0) batchAnchor = -1;
                     if (SelectionChanged != null) SelectionChanged(multi.Count);
                     Invalidate();
                     return;

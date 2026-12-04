@@ -20,6 +20,7 @@ public class BatchTimeForm : Form
     public BatchTimeForm(int count)
     {
         Text = "批量修改喵步时间";
+        TopMost = true;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;

@@ -14,6 +14,8 @@ public class TimelinePanel : Panel
     public bool BatchMode;
     public int SelectedCount { get { return multi.Count; } }
     public bool HasSelection { get { return current >= 0 || multi.Count > 0; } }
+    int batchAnchor = -1;
+    int batchLast = -1;
     public event Action SelectionDismissed;
     int canceledAt;
     public bool IsRowSelected(int i) { return multi.Contains(i); }
@@ -36,7 +38,18 @@ public class TimelinePanel : Panel
 
     public void SetBatchMode(bool on)
     {
-        BatchMode = on; if (!on) multi.Clear(); Invalidate();
+        BatchMode = on; if (!on) { multi.Clear(); batchAnchor = -1; batchLast = -1; } Invalidate();
+        if (SelectionChanged != null) SelectionChanged(multi.Count);
+    }
+    public bool CanSelectRange { get { return batchAnchor >= 0 && batchLast >= 0; } }
+    public void SelectRangeToLast()
+    {
+        if (batchAnchor < 0 || batchLast < 0) return;
+        int a = Math.Min(batchAnchor, batchLast);
+        int b = Math.Max(batchAnchor, batchLast);
+        multi.Clear();
+        for (int i = a; i <= b && i < rows.Count; i++) multi.Add(i);
+        Invalidate();
         if (SelectionChanged != null) SelectionChanged(multi.Count);
     }
     readonly HashSet<int> multi = new HashSet<int>();
@@ -434,7 +447,10 @@ public class TimelinePanel : Panel
             if (DeleteRect(idx).Contains(e.Location)) { if (DeleteRequested != null) DeleteRequested(idx); return; }
             if (BatchMode || (ModifierKeys & Keys.Control) == Keys.Control)
             {
+                batchLast = idx;
+                if (batchAnchor < 0) batchAnchor = idx;
                 if (multi.Contains(idx)) multi.Remove(idx); else multi.Add(idx);
+                if (multi.Count == 0) batchAnchor = -1;
                 Focus(); Invalidate();
                 if (SelectionChanged != null) SelectionChanged(multi.Count);
                 return;

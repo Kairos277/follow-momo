@@ -89,6 +89,7 @@ public class PanelForm : Form
     BatchSelectButton btnStepBatch;
     FloatingActionButton btnBatchDelete;
     FloatingActionButton btnBatchTime;
+    FloatingActionButton btnBatchRange;
     LibraryPanel lib;
     DataPanel dataPanel;
     bool showDataView;
@@ -273,6 +274,17 @@ public class PanelForm : Form
         {
             var selected = timeline != null ? timeline.GetSelectedIndices() : new List<int>();
             if (selected.Count > 0 && StepBatchTimeRequested != null) StepBatchTimeRequested(selected);
+        };
+
+        btnBatchRange = new FloatingActionButton();
+        btnBatchRange.Visible = false;
+        Controls.Add(btnBatchRange);
+        btnBatchRange.BringToFront();
+        btnBatchRange.Click += (s, e) =>
+        {
+            if (showDataView) { if (dataPanel != null) dataPanel.SelectRangeToLast(); }
+            else if (timeline != null) timeline.SelectRangeToLast();
+            SyncBatchDeleteBtn();
         };
 
         btnLibrary = new PinkIconCircle();
@@ -917,6 +929,7 @@ public class PanelForm : Form
             btnBatchDelete.Text = "删除选中(" + cnt + ")";
             btnBatchDelete.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
             btnBatchDelete.BringToFront();
+            if (btnBatchDelete.Parent != null) btnBatchDelete.Parent.Controls.SetChildIndex(btnBatchDelete, 0);
             btnBatchDelete.Invalidate();
         }
         if (btnBatchTime != null)
@@ -929,7 +942,22 @@ public class PanelForm : Form
                 btnBatchTime.Text = "批量改时间";
                 btnBatchTime.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
                 btnBatchTime.BringToFront();
+                if (btnBatchTime.Parent != null) btnBatchTime.Parent.Controls.SetChildIndex(btnBatchTime, 0);
                 btnBatchTime.Invalidate();
+            }
+        }
+        if (btnBatchRange != null)
+        {
+            bool showRange = show && (showDataView ? (dataPanel != null && dataPanel.CanSelectRange) : (timeline != null && timeline.CanSelectRange));
+            btnBatchRange.Visible = showRange;
+            if (showRange)
+            {
+                var r = BatchRangeBtnRect;
+                btnBatchRange.Text = "选择到这里";
+                btnBatchRange.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+                btnBatchRange.BringToFront();
+                if (btnBatchRange.Parent != null) btnBatchRange.Parent.Controls.SetChildIndex(btnBatchRange, 0);
+                btnBatchRange.Invalidate();
             }
         }
     }
@@ -943,8 +971,8 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
-                return new RectangleF(mainOff + 10, ClientSize.Height - 62 - sz.Height - 20,
-                    sz.Width + 24, sz.Height + 10);
+                int top = timeline != null ? Math.Max(8, timeline.Top - sz.Height - 10) : 100;
+                return new RectangleF(mainOff + 16, top, sz.Width + 24, sz.Height + 8);
             }
         }
     }
@@ -957,6 +985,19 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), "批量改时间", f);
+                return new RectangleF(d.Right + 8, d.Y, sz.Width + 24, d.Height);
+            }
+        }
+    }
+
+    public RectangleF BatchRangeBtnRect
+    {
+        get
+        {
+            var d = showDataView ? BatchDeleteBtnRect : BatchTimeBtnRect;
+            using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
+            {
+                var sz = TextRenderer.MeasureText(CreateGraphics(), "选择到这里", f);
                 return new RectangleF(d.Right + 8, d.Y, sz.Width + 24, d.Height);
             }
         }
@@ -1207,8 +1248,10 @@ public class PanelForm : Form
                     || (f.btnStepBatch != null && f.btnStepBatch.Bounds.Contains(pt))
                     || f.BatchDeleteBtnRect.Contains(pt)
                     || f.BatchTimeBtnRect.Contains(pt)
+                    || f.BatchRangeBtnRect.Contains(pt)
                     || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
-                    || (f.btnBatchTime != null && f.btnBatchTime.Visible && f.btnBatchTime.Bounds.Contains(pt));
+                    || (f.btnBatchTime != null && f.btnBatchTime.Visible && f.btnBatchTime.Bounds.Contains(pt))
+                    || (f.btnBatchRange != null && f.btnBatchRange.Visible && f.btnBatchRange.Bounds.Contains(pt));
                 if (!keep) { f.timeline.SetBatchMode(false); f.UpdateStepBatchUi(); }
             }
             if (m.Msg != 0x020A && f.dataPanel != null && f.dataPanel.BatchMode)
@@ -1218,7 +1261,9 @@ public class PanelForm : Form
                     || dp.X >= f.dataPanel.Width - 14   // 滚动条不退出
                     || (f.btnStepBatch != null && f.btnStepBatch.Bounds.Contains(pt))
                     || f.BatchDeleteBtnRect.Contains(pt)
-                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt));
+                    || f.BatchRangeBtnRect.Contains(pt)
+                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
+                    || (f.btnBatchRange != null && f.btnBatchRange.Visible && f.btnBatchRange.Bounds.Contains(pt));
                 if (!keep) { f.dataPanel.SetBatchMode(false); if (f.btnStepBatch != null) { f.btnStepBatch.Active = false; f.btnStepBatch.Invalidate(); } f.SyncBatchDeleteBtn(); }
             }
             // 大喵足迹的取消选中由 LibraryPanel.OnMouseDown 内部精确处理
@@ -1528,7 +1573,7 @@ public class PanelForm : Form
             if (inBatch)
             {
                 Rectangle listRect = showDataView ? dataPanel.Bounds : timeline.Bounds;
-                if (!listRect.Contains(e.Location) && !btnStepBatch.Bounds.Contains(e.Location) && !(btnBatchDelete != null && btnBatchDelete.Visible && btnBatchDelete.Bounds.Contains(e.Location)) && !(btnBatchTime != null && btnBatchTime.Visible && btnBatchTime.Bounds.Contains(e.Location)))
+                if (!listRect.Contains(e.Location) && !btnStepBatch.Bounds.Contains(e.Location) && !(btnBatchDelete != null && btnBatchDelete.Visible && btnBatchDelete.Bounds.Contains(e.Location)) && !(btnBatchTime != null && btnBatchTime.Visible && btnBatchTime.Bounds.Contains(e.Location)) && !(btnBatchRange != null && btnBatchRange.Visible && btnBatchRange.Bounds.Contains(e.Location)))
                 {
                     if (showDataView) { dataPanel.SetBatchMode(false); SyncBatchDeleteBtn(); }
                     else { timeline.SetBatchMode(false); UpdateStepBatchUi(); }
