@@ -3,6 +3,22 @@
 > 给第一次用 GitHub 的人看的。全程不需要登录、不需要装开发环境、不需要敲命令。
 > 系统要求：Windows 10 / 11（自带 .NET Framework 4.8 即可，不用另外装）。
 
+## macOS 用户
+
+当前版本没有 macOS 原生版，不能直接双击运行。它是 **.NET Framework 4.8 + WinForms** 的 Windows 程序，依赖 Windows 的窗口、托盘、全屏截屏和鼠标键盘钩子。
+
+可以用但不推荐作为正式方案：
+
+1. **Windows 虚拟机**  
+   Parallels Desktop、VMware Fusion 或 VirtualBox 安装 Windows 10/11。  
+   Apple Silicon Mac 需要 Windows 11 ARM 版本；程序会在 Windows 内运行，界面和功能与 Windows 电脑一致。
+2. **CrossOver / Wine**  
+   可能启动，但 .NET Framework、托盘、全屏截屏和鼠标钩子不保证稳定，属于非官方支持。
+3. **远程 Windows 电脑**  
+   在 Windows 机器上运行，Mac 通过远程桌面操作。
+
+如果要做真正的 Mac 原生版，需要重写界面层（例如 Avalonia/MAUI）以及截屏、窗口识别、鼠标键盘钩子等平台层，属于一次较大的跨平台开发，不是简单重新编译。
+
 ---
 
 ## 第 0 步：先确认你是哪一类人
