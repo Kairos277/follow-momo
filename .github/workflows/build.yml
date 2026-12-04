@@ -1,7 +1,11 @@
 name: build
 
 on:
+  # 只在主分支和 PR 上跑；打 tag 时由 release.yml 负责编译与发布，避免重复
   push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
   pull_request:
   workflow_dispatch:
 
