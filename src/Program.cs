@@ -1545,20 +1545,32 @@ public class Controller
         try { Directory.CreateDirectory(LibraryDir); Directory.CreateDirectory(CoversDir); } catch { }
     }
 
-    // 空配置目录首次启动时，把程序自带的三个示例复制进去；已有用户数据绝不覆盖
+    // 空配置目录首次启动时，把程序自带的三个示例复制进去；封面只补缺失，已有用户数据绝不覆盖
     void SeedBuiltInExamples()
     {
         try
         {
-            if (Directory.GetFiles(LibraryDir, "*.json").Length > 0) return;
             string seedDir = Path.Combine(Program.ExeDir(), "samples", "library");
             if (!Directory.Exists(seedDir)) return;
-            foreach (var f in Directory.GetFiles(seedDir, "*.json"))
+            if (Directory.GetFiles(LibraryDir, "*.json").Length == 0)
             {
-                string dst = Path.Combine(LibraryDir, Path.GetFileName(f));
-                if (!File.Exists(dst)) File.Copy(f, dst);
+                foreach (var f in Directory.GetFiles(seedDir, "*.json"))
+                {
+                    string dst = Path.Combine(LibraryDir, Path.GetFileName(f));
+                    if (!File.Exists(dst)) File.Copy(f, dst);
+                }
+                Log.Write("已写入内置示例足迹");
             }
-            Log.Write("已写入内置示例足迹");
+            string seedCovers = Path.Combine(seedDir, "covers");
+            if (Directory.Exists(seedCovers))
+            {
+                Directory.CreateDirectory(CoversDir);
+                foreach (var f in Directory.GetFiles(seedCovers, "*.png"))
+                {
+                    string dst = Path.Combine(CoversDir, Path.GetFileName(f));
+                    if (!File.Exists(dst)) File.Copy(f, dst);
+                }
+            }
         }
         catch (Exception ex) { Log.Write("写入内置示例失败：" + ex.Message); }
     }
