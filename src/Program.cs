@@ -1013,18 +1013,39 @@ public class Controller
         UpdateHistoryButtons();
     }
 
+    Config LoadResetSource(out string sourceName)
+    {
+        string dir = Path.Combine(Program.ExeDir(), "samples", "library");
+        string current = Path.GetFileNameWithoutExtension(configPath ?? "");
+        string[] own = { "【示例】流连风光_实况版", "【示例】流连风光_联机版" };
+        bool useOwn = false;
+        foreach (var n in own) if (string.Equals(current, n, StringComparison.OrdinalIgnoreCase)) useOwn = true;
+        sourceName = useOwn ? current : "【示例】快速上手";
+        string file = Path.Combine(dir, sourceName + ".json");
+        if (File.Exists(file))
+        {
+            var cfg = ConfigLoader.Load(file);
+            if (cfg != null && string.IsNullOrEmpty(cfg.Error)) return cfg;
+        }
+        sourceName = "内置默认配置";
+        return DefaultConfig.Build();
+    }
+
     void ResetDefaults()
     {
-        if (MessageBox.Show("恢复成当前保存的默认配置？\r\n当前配置会先备份为 spotlight.json.bak。", "恢复默认设置",
+        string sourceName;
+        var def = LoadResetSource(out sourceName);
+        if (MessageBox.Show("恢复为「" + sourceName + "」的初始配置？\r\n当前配置会先备份。", "恢复默认设置",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         try
         {
-            var def = DefaultConfig.Build();
+            if (string.IsNullOrEmpty(configPath)) return;
             ConfigWriter.Save(def, configPath);
             Rebuild();
-            PushHistory(File.ReadAllText(configPath));
-            Log.Write("已恢复默认设置");
-            try { Panel.ShowToast("已恢复默认设置"); } catch { }
+            LoadCurrentDataRows();
+            PushHistoryIfChanged(File.ReadAllText(configPath));
+            Log.Write("已恢复默认设置：" + sourceName);
+            try { Panel.ShowToast("已恢复为「" + sourceName + "」初始配置"); } catch { }
             PreviewStep(0);
         }
         catch (Exception ex) { Log.Write("恢复默认失败：" + ex.Message); }
