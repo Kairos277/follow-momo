@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -1765,11 +1766,12 @@ public class Controller
             dto["format"] = "momo-footprint";
             dto["name"] = name;
             dto["config"] = cfgDict;
-            string cover = Path.Combine(CoversDir, name + ".png");
-            if (File.Exists(cover)) dto["coverPng"] = Convert.ToBase64String(File.ReadAllBytes(cover));
+            // 封面不放进分享码：一张封面转成 Base64 会比配置本身大很多，
+            // 需要封面的场合请单独发送图片。
+            string shareCode = EncodeShareCode(ser.Serialize(dto));
             using (var dlg = new PresetCodeForm(true, "导出足迹参数"))
             {
-                dlg.Code = PrettyJson(ser.Serialize(dto));
+                dlg.Code = shareCode;
                 dlg.ShowDialog(Panel);
             }
         }
@@ -1797,6 +1799,14 @@ public class Controller
                 int nl = code.IndexOf('\n');
                 if (nl >= 0) code = code.Substring(nl + 1).Trim();
                 if (code.EndsWith("```")) code = code.Substring(0, code.Length - 3).Trim();
+            }
+
+            if (code.StartsWith("momo1:", StringComparison.OrdinalIgnoreCase))
+            {
+                string decoded, decodeError;
+                if (!TryDecodeShareCode(code, out decoded, out decodeError))
+                    throw new InvalidDataException("足迹分享码无法解码：" + decodeError);
+                code = decoded;
             }
 
             var ser = new System.Web.Script.Serialization.JavaScriptSerializer();
@@ -1906,6 +1916,44 @@ public class Controller
     }
 
     // 简单 JSON 缩进，方便用户阅读/复制参数代码
+    static string EncodeShareCode(string json)
+    {
+        byte[] raw = System.Text.Encoding.UTF8.GetBytes(json ?? "");
+        using (var ms = new MemoryStream())
+        {
+            using (var z = new DeflateStream(ms, CompressionMode.Compress, true))
+                z.Write(raw, 0, raw.Length);
+            string b64 = Convert.ToBase64String(ms.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            return "momo1:" + b64;
+        }
+    }
+
+    static bool TryDecodeShareCode(string code, out string json, out string error)
+    {
+        json = null;
+        error = "";
+        try
+        {
+            string b64 = code.Substring("momo1:".Length).Replace('-', '+').Replace('_', '/');
+            int pad = (4 - b64.Length % 4) % 4;
+            if (pad > 0) b64 = b64.PadRight(b64.Length + pad, '=');
+            byte[] compressed = Convert.FromBase64String(b64);
+            using (var input = new MemoryStream(compressed))
+            using (var z = new DeflateStream(input, CompressionMode.Decompress))
+            using (var output = new MemoryStream())
+            {
+                z.CopyTo(output);
+                json = System.Text.Encoding.UTF8.GetString(output.ToArray());
+            }
+            return !string.IsNullOrEmpty(json);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
     static string PrettyJson(string s)
     {
         if (string.IsNullOrEmpty(s)) return s;

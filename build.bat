@@ -14,7 +14,7 @@ if not exist "%CSC%" (
   exit /b 1
 )
 
-"%CSC%" /nologo /target:winexe /codepage:65001 /out:FollowMomo.exe /win32icon:catpaw.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:"%UIA1%" /r:"%UIA2%" /r:"%WB%" src\*.cs
+"%CSC%" /nologo /target:winexe /codepage:65001 /out:FollowMomo.exe /win32icon:catpaw.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:"%UIA1%" /r:"%UIA2%" /r:"%WB%" src\*.cs
 if errorlevel 1 (
   echo Build failed.
   pause

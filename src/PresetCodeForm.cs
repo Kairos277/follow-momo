@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -41,8 +41,8 @@ public class PresetCodeForm : Form
 
         tip = new Label();
         tip.Text = exportMode
-            ? "下面是这个足迹的参数代码，点右上角粉色复制按钮后可直接粘贴发送给朋友。"
-            : "把朋友发来的足迹参数代码粘贴到下面，点右上角粉色对勾按钮即可导入。";
+            ? "已压缩成短分享码（不含封面），点右上角粉色复制按钮后发送给朋友。"
+            : "粘贴朋友发来的足迹分享码（也兼容旧版 JSON 代码），点右上角粉色对勾按钮导入。";
         tip.ForeColor = Color.FromArgb(118, 124, 134);
         tip.SetBounds(20, 46, 480, 20);
         Controls.Add(tip);
