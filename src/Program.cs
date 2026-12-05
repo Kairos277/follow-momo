@@ -2511,7 +2511,7 @@ public class Controller
             if (path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) path = path.Substring(root.Length);
         }
         catch { }
-        Panel.ShowToast(string.IsNullOrEmpty(path) ? message : message + "\n" + path);
+        Panel.ShowToast(string.IsNullOrEmpty(path) ? message : message + "：" + path);
     }
 
     void SaveSteps(string message)
