@@ -656,7 +656,9 @@ public class Controller
             case "reload": ReloadConfig(); break;
             case "stop": StopPlayback(); break;
             case "clear-footprint":
+                    SaveHistoryForCurrentPath();
                     configPath = "";
+                    history.Clear(); historyPos = -1; historyFloor = 0;
                     Panel.SetDataContextKey("");
                     config = new Config();
                     timeline = new Timeline(config);
@@ -668,6 +670,7 @@ public class Controller
                     lastStateCount = -1;
                     SetOverlayVisible(false);
                     UpdatePanel(true);
+                    UpdateHistoryButtons();
                     break;
                 case "clear-selection":
                     currentStep = -1;
@@ -764,6 +767,14 @@ public class Controller
     readonly List<string> history = new List<string>();
     int historyPos = -1;
     int historyFloor = 0;
+    class TimelineHistoryState
+    {
+        public List<string> Items = new List<string>();
+        public int Pos = -1;
+        public int Floor = 0;
+    }
+    readonly Dictionary<string, TimelineHistoryState> historyByPath =
+        new Dictionary<string, TimelineHistoryState>(StringComparer.OrdinalIgnoreCase);
     string clipFootprint;
     bool clipFootprintCut;
     StepDef clipStep;   // 打开当前足迹/界面时的状态，不允许撤销到它之前
@@ -772,15 +783,47 @@ public class Controller
 
     void InitHistory()
     {
+        LoadHistoryForPath(configPath);
+        if (history.Count == 0)
+        {
+            try { if (File.Exists(configPath)) PushHistory(File.ReadAllText(configPath)); } catch { }
+        }
+        UpdateHistoryButtons();
+    }
+
+    void SaveHistoryForCurrentPath()
+    {
+        string key = configPath ?? "";
+        if (string.IsNullOrEmpty(key)) return;
+        var state = new TimelineHistoryState();
+        state.Items.AddRange(history);
+        state.Pos = historyPos;
+        state.Floor = historyFloor;
+        historyByPath[key] = state;
+    }
+
+    void LoadHistoryForPath(string path)
+    {
+        string key = path ?? "";
         history.Clear();
         historyPos = -1;
         historyFloor = 0;
-        try
+        TimelineHistoryState state;
+        if (historyByPath.TryGetValue(key, out state))
         {
-            if (File.Exists(configPath)) PushHistory(File.ReadAllText(configPath));
+            history.AddRange(state.Items);
+            historyPos = state.Pos;
+            historyFloor = state.Floor;
         }
-        catch { }
-        UpdateHistoryButtons();
+    }
+
+    void ClearHistoryForCurrentPath()
+    {
+        string key = configPath ?? "";
+        if (!string.IsNullOrEmpty(key)) historyByPath.Remove(key);
+        history.Clear();
+        historyPos = -1;
+        historyFloor = 0;
     }
 
     void PushHistory(string content)
@@ -791,6 +834,12 @@ public class Controller
         historyPos = history.Count - 1;
         if (history.Count > 40) { history.RemoveAt(0); historyPos--; }
         UpdateHistoryButtons();
+    }
+
+    void PushHistoryIfChanged(string content)
+    {
+        if (historyPos >= 0 && historyPos < history.Count && history[historyPos] == content) return;
+        PushHistory(content);
     }
 
     void UpdateHistoryButtons()
@@ -1178,10 +1227,19 @@ public class Controller
 
     void ResetHistoryToCurrent()
     {
-        history.Clear(); historyPos = -1;
-        try { if (!string.IsNullOrEmpty(configPath) && File.Exists(configPath)) history.Add(File.ReadAllText(configPath)); } catch { }
-        historyPos = history.Count - 1;
-        historyFloor = historyPos;
+        if (history.Count == 0)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(configPath) && File.Exists(configPath))
+                {
+                    history.Add(File.ReadAllText(configPath));
+                    historyPos = 0;
+                    historyFloor = 0;
+                }
+            }
+            catch { }
+        }
         UpdateHistoryButtons();
     }
 
@@ -1898,7 +1956,9 @@ public class Controller
         try
         {
             Panel.BeforeContextSwitch();
+            SaveHistoryForCurrentPath();
             configPath = path;
+            LoadHistoryForPath(configPath);
             Panel.SetDataContextKey(configPath);
             LoadEverything();
             paused = true;
@@ -1939,7 +1999,9 @@ public class Controller
         if (path == null) return;
         try
         {
+            SaveHistoryForCurrentPath();
             configPath = path;
+            LoadHistoryForPath(configPath);
             LoadEverything();
             paused = true; stopped = false; pausedAt = 0; previewMode = false;
             currentStep = -1;
@@ -2052,8 +2114,10 @@ public class Controller
             }
             PinTimelineSave();
             // 批量删除后：喵步/喵数统一回到空白、未选中的初始状态
+            SaveHistoryForCurrentPath();
             config = new Config();
             configPath = "";
+            history.Clear(); historyPos = -1; historyFloor = 0;
             timeline = new Timeline(config);
             rows = new List<StepRow>();
             loop = true;
@@ -2438,6 +2502,18 @@ public class Controller
         }
     }
 
+    void ShowSavedPath(string message)
+    {
+        string path = configPath ?? "";
+        try
+        {
+            string root = Program.ExeDir() + Path.DirectorySeparatorChar;
+            if (path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) path = path.Substring(root.Length);
+        }
+        catch { }
+        Panel.ShowToast(string.IsNullOrEmpty(path) ? message : message + "\n" + path);
+    }
+
     void SaveSteps(string message)
     {
         try
@@ -2466,9 +2542,9 @@ public class Controller
 
             ConfigWriter.Save(config, configPath);
             Rebuild();
-            try { PushHistory(File.ReadAllText(configPath)); } catch { }
+            try { PushHistoryIfChanged(File.ReadAllText(configPath)); } catch { }
             Log.Write("配置已保存：" + message + "，共 " + config.Steps.Count + " 步");
-            try { Panel.ShowToast(message); } catch { }
+            try { ShowSavedPath(message); } catch { }
             Panel.Show();
             Panel.BringToFront();
         }

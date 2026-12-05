@@ -219,12 +219,6 @@ public class TimelinePanel : Panel
         return new Rectangle(r.Right - 36, r.Top + (r.Height - 22) / 2, 22, 22);
     }
 
-    Rectangle BatchRangeRect(int index)
-    {
-        var r = RowRect(index);
-        return new Rectangle(r.Right - 168, r.Top + (r.Height - 22) / 2, 74, 22);
-    }
-
     void DrawPenIcon(Graphics g, Rectangle r, Color c)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -304,20 +298,6 @@ public class TimelinePanel : Panel
             IconBank.Draw(e.Graphics, "copy", CopyRect(i), alpha);
             IconBank.Draw(e.Graphics, "edit", EditRect(i), alpha);
             IconBank.Draw(e.Graphics, "delete", DeleteRect(i), alpha);
-
-            // 批量选择中的目标行：显示“选到这里”，从首个选中项连续选择
-            if (BatchMode && batchAnchor >= 0 && i != batchAnchor)
-            {
-                var rr = BatchRangeRect(i);
-                using (var rp = Rounded(rr, 11))
-                {
-                    using (var b = new SolidBrush(Color.FromArgb(250, 225, 237))) e.Graphics.FillPath(b, rp);
-                    using (var pen = new Pen(Color.FromArgb(232, 127, 174), 1f)) e.Graphics.DrawPath(pen, rp);
-                }
-                using (var f = new Font("Microsoft YaHei", 8.5f, FontStyle.Bold))
-                    TextRenderer.DrawText(e.Graphics, "选到这里", f, rr, Color.FromArgb(180, 80, 125),
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            }
         }
 
         // 滚动条
@@ -460,12 +440,6 @@ public class TimelinePanel : Panel
         int idx = HitRow(e.Y);
         if (idx >= 0 && idx < rows.Count)
         {
-            if (BatchMode && batchAnchor >= 0 && idx != batchAnchor && BatchRangeRect(idx).Contains(e.Location))
-            {
-                batchLast = idx;
-                SelectRangeToLast();
-                return;
-            }
             if (BatchMode && (CopyRect(idx).Contains(e.Location) || EditRect(idx).Contains(e.Location) || DeleteRect(idx).Contains(e.Location)))
                 SetBatchMode(false);
             if (CopyRect(idx).Contains(e.Location)) { if (CopyRequested != null) CopyRequested(idx); return; }
@@ -600,6 +574,7 @@ public class TimelinePanel : Panel
         base.OnMouseLeave(e);
     }
 }
+
 
 
 

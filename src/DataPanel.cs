@@ -289,7 +289,7 @@ public class DataPanel : Control
         Invalidate();
         ShowToast("已清空喵数参数");
     }
-    public void Save() { CommitEdit(); Snapshot(); Invalidate(); }   // 先提交编辑框，避免手动保存遗漏正在输入的内容
+    public void Save() { CommitEdit(); Invalidate(); }   // 保存本身不应产生新的可撤销步骤
     static List<DataRow> CloneRows(List<DataRow> source)
     {
         var copy = new List<DataRow>();
@@ -307,11 +307,6 @@ public class DataPanel : Control
         return false;
     }
 
-    Rectangle BatchRangeRect(int index)
-    {
-        int ry = index * RowH - scrollY;
-        return new Rectangle(Width - 190, ry + RowH - 32, 90, 22);
-    }
     public bool IsBatchKeepPoint(Point p) { return ClientRectangle.Contains(p) || true; }
 
     public DataPanel()
@@ -561,13 +556,6 @@ public class DataPanel : Control
             {
                 // 单击任意行：切换单行高亮
                 if (!BatchMode) { active = i; Invalidate(); }
-                // 批量模式下点击“选到这里”：从首个选中项连续选择
-                if (BatchMode && batchAnchor >= 0 && i != batchAnchor && BatchRangeRect(i).Contains(e.Location))
-                {
-                    batchLast = i;
-                    SelectRangeToLast();
-                    return;
-                }
                 // 批量模式下：点击行切换选中
                 if (BatchMode)
                 {
@@ -808,19 +796,6 @@ public class DataPanel : Control
                 new RectangleF(iconX, ry + 44, 32, 32), 0.95f);
             IconBank.Draw(g, "copy",
                 new RectangleF(iconX, ry + 84, 32, 32), 0.9f);
-
-            if (BatchMode && batchAnchor >= 0 && i != batchAnchor)
-            {
-                var rr = BatchRangeRect(i);
-                using (var rp = GlassUI.Round(rr, 11))
-                {
-                    using (var b = new SolidBrush(Color.FromArgb(250, 225, 237))) g.FillPath(b, rp);
-                    using (var pen = new Pen(Color.FromArgb(232, 127, 174), 1f)) g.DrawPath(pen, rp);
-                }
-                using (var f = new Font("Microsoft YaHei", 8.5f, FontStyle.Bold))
-                    TextRenderer.DrawText(g, "选到这里", f, rr, Color.FromArgb(180, 80, 125),
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            }
         }
 
         if (rowDragging && rowDragTo >= 0)
@@ -848,6 +823,8 @@ public class DataPanel : Control
         }
     }
 }
+
+
 
 
 
