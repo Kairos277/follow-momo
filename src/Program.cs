@@ -280,7 +280,7 @@ public class Controller
         Panel.RedoRequested += Redo;
         Panel.ResetRequested += ResetDefaults;
         Panel.QuitRequested += Quit;
-        Panel.SaveRequested += delegate { SaveSteps("已保存"); };
+        Panel.SaveRequested += delegate { SaveSteps("已保存", false); };
         Panel.AutoSaveRequested += AutoSaveBeforeSwitch;
         Panel.HistoryResetRequested += ResetHistoryToCurrent;
         Panel.DataRowsSaveRequested += SaveCurrentDataRows;
@@ -1220,7 +1220,7 @@ public class Controller
         try
         {
             if (config != null && config.Steps.Count > 0 && !string.IsNullOrEmpty(configPath))
-                SaveSteps("已自动保存");
+                SaveSteps("已自动保存", false);
         }
         catch { }
     }
@@ -1969,7 +1969,7 @@ public class Controller
             SetOverlayVisible(false);
             dirty = true;
             UpdatePanel(true);
-            PushHistory(File.ReadAllText(configPath));
+            if (history.Count == 0) PushHistory(File.ReadAllText(configPath));
             Panel.AfterContextSwitch();
             Log.Write("已切换时间线：" + path);
         }
@@ -2514,7 +2514,7 @@ public class Controller
         Panel.ShowToast(string.IsNullOrEmpty(path) ? message : message + "：" + path);
     }
 
-    void SaveSteps(string message)
+    void SaveSteps(string message, bool recordHistory = true)
     {
         try
         {
@@ -2542,7 +2542,7 @@ public class Controller
 
             ConfigWriter.Save(config, configPath);
             Rebuild();
-            try { PushHistoryIfChanged(File.ReadAllText(configPath)); } catch { }
+            if (recordHistory) { try { PushHistoryIfChanged(File.ReadAllText(configPath)); } catch { } }
             Log.Write("配置已保存：" + message + "，共 " + config.Steps.Count + " 步");
             try { ShowSavedPath(message); } catch { }
             Panel.Show();
