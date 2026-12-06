@@ -2262,7 +2262,7 @@ public class Controller
                 }
                 if (dlg.ApplyDuration) s.Duration = Math.Max(1, dlg.DurationValue);
             }
-            SaveSteps("已批量修改喵步时间");
+            SaveStepsKeepingAt("已批量修改喵步时间");
             currentStep = -1;
             SetOverlayVisible(false);
             UpdatePanel(true);
@@ -2668,6 +2668,11 @@ public class Controller
         trayPromoteTimer.Tick += (s, e) =>
         {
             trayPromoteTries++;
+            if (trayPromoteTries == 1 && tray != null)
+            {
+                // 某些 Windows 11 资源管理器首次注册托盘图标会漏掉，刷新一次
+                try { tray.Visible = false; Application.DoEvents(); tray.Visible = true; } catch { }
+            }
             if (TryPromoteTrayIcon() || trayPromoteTries >= 8)
             {
                 trayPromoteTimer.Stop();
@@ -2939,7 +2944,7 @@ Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
             string icoPath = Path.Combine(Program.ExeDir(), "catpaw.ico");
             try
             {
-                if (File.Exists(icoPath)) trayIcon = new Icon(icoPath);
+                if (File.Exists(icoPath)) trayIcon = new Icon(icoPath, SystemInformation.SmallIconSize);
             }
             catch { }
             if (trayIcon == null)
@@ -3282,6 +3287,7 @@ public static class SelfTest
         return bmp;
     }
 }
+
 
 
 

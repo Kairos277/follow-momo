@@ -983,7 +983,7 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
-                int top = timeline != null ? timeline.Top - 36 : 120;
+                int top = timeline != null ? timeline.Top - 30 : 120;
                 return new RectangleF(mainOff + 16, top, sz.Width + 24, sz.Height + 8);
             }
         }

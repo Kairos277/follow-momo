@@ -103,6 +103,8 @@ public class BatchTimeForm : Form
 
         AcceptButton = ok;
         CancelButton = cancel;
+        chkAt.Checked = true;
+        chkDuration.Checked = true;
         chkAt.CheckedChanged += (s, e) => UpdateEnabled();
         chkDuration.CheckedChanged += (s, e) => UpdateEnabled();
         UpdateEnabled();
