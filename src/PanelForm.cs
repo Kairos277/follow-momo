@@ -1250,10 +1250,14 @@ public class PanelForm : Form
             bool editingRowTitle = f.timeline != null && f.timeline.IsEditingText;
             bool clickInsideTimeline = f.timeline != null &&
                 (c == f.timeline || f.timeline.Bounds.Contains(pt));
+            bool onBatchControl = c == f.btnBatchDelete || c == f.btnBatchTime || c == f.btnSelectAll || c == f.btnBatchRange
+                || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
+                || (f.btnBatchTime != null && f.btnBatchTime.Visible && f.btnBatchTime.Bounds.Contains(pt))
+                || (f.btnSelectAll != null && f.btnSelectAll.Visible && f.btnSelectAll.Bounds.Contains(pt));
             bool rowSelected = f.previewActive || f.selectedStep >= 0
                 || (f.timeline != null && f.timeline.HasSelection);
             if ((m.Msg == 0x0201 || m.Msg == 0x0203 || m.Msg == 0x0204)
-                && rowSelected && !editingRowTitle && !clickInsideTimeline)
+                && rowSelected && !editingRowTitle && !clickInsideTimeline && !onBatchControl)
             {
                 f.ClearRowSelection();
                 if (f.timeline != null) f.timeline.ClearHighlight();

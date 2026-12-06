@@ -92,6 +92,10 @@ public static class Program
 
     public static void EnableDpi()
     {
+        // 默认不做 Per-Monitor DPI 感知，让 Windows 把整个窗口按同一比例缩放，
+        // 避免 150%/200% 缩放下“字体变大但窗口仍是 456px”导致界面逼仄。
+        // 需要逐显示器精确坐标时可用 FOLLOW_MOMO_DPI_AWARE=1 恢复。
+        if (Environment.GetEnvironmentVariable("FOLLOW_MOMO_DPI_AWARE") != "1") return;
         try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } // PER_MONITOR_AWARE_V2
         catch { try { SetProcessDPIAware(); } catch { } }
     }
