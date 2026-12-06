@@ -364,6 +364,15 @@ public class DataPanel : Control
     int batchAnchor = -1;
     int batchLast = -1;
     public bool CanSelectRange { get { return batchAnchor >= 0 && batchLast >= 0; } }
+    public void SelectAll()
+    {
+        multi.Clear();
+        for (int i = 0; i < rows.Count; i++) multi.Add(i);
+        batchAnchor = rows.Count > 0 ? 0 : -1;
+        batchLast = rows.Count > 0 ? rows.Count - 1 : -1;
+        Invalidate();
+        if (SelectionChanged != null) SelectionChanged(multi.Count);
+    }
     public void SelectRangeToLast()
     {
         if (batchAnchor < 0 || batchLast < 0) return;

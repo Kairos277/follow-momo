@@ -90,6 +90,7 @@ public class PanelForm : Form
     FloatingActionButton btnBatchDelete;
     FloatingActionButton btnBatchTime;
     FloatingActionButton btnBatchRange;
+    FloatingActionButton btnSelectAll;
     LibraryPanel lib;
     DataPanel dataPanel;
     bool showDataView;
@@ -284,6 +285,17 @@ public class PanelForm : Form
         {
             if (showDataView) { if (dataPanel != null) dataPanel.SelectRangeToLast(); }
             else if (timeline != null) timeline.SelectRangeToLast();
+            SyncBatchDeleteBtn();
+        };
+
+        btnSelectAll = new FloatingActionButton();
+        btnSelectAll.Visible = false;
+        Controls.Add(btnSelectAll);
+        btnSelectAll.BringToFront();
+        btnSelectAll.Click += (s, e) =>
+        {
+            if (showDataView) { if (dataPanel != null) dataPanel.SelectAll(); }
+            else if (timeline != null) timeline.SelectAll();
             SyncBatchDeleteBtn();
         };
 
@@ -921,18 +933,7 @@ public class PanelForm : Form
         if (btnBatchDelete == null) return;
         bool inBatch = showDataView ? (dataPanel != null && dataPanel.BatchMode) : (timeline != null && timeline.BatchMode);
         int cnt = showDataView ? (dataPanel == null ? 0 : dataPanel.SelectedCount) : (timeline == null ? 0 : timeline.SelectedCount);
-        bool show = inBatch && cnt > 0;
-        // 批量操作栏放在列表下方，给它留出空间，避免按钮被列表盖住
-        if (timeline != null)
-        {
-            int bottom = ClientSize.Height - (inBatch ? 102 : 62);
-            if (timeline.Bottom != bottom) timeline.SetBounds(timeline.Left, timeline.Top, timeline.Width, Math.Max(90, bottom - timeline.Top));
-        }
-        if (dataPanel != null)
-        {
-            int bottom = ClientSize.Height - (inBatch ? 102 : 62);
-            if (dataPanel.Bottom != bottom) dataPanel.SetBounds(dataPanel.Left, dataPanel.Top, dataPanel.Width, Math.Max(90, bottom - dataPanel.Top));
-        }
+        bool show = inBatch;
         btnBatchDelete.Visible = show;
         if (show)
         {
@@ -957,6 +958,19 @@ public class PanelForm : Form
                 btnBatchTime.Invalidate();
             }
         }
+        if (btnSelectAll != null)
+        {
+            btnSelectAll.Visible = show;
+            if (show)
+            {
+                var r = BatchSelectAllBtnRect;
+                btnSelectAll.Text = "全选";
+                btnSelectAll.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
+                btnSelectAll.BringToFront();
+                if (btnSelectAll.Parent != null) btnSelectAll.Parent.Controls.SetChildIndex(btnSelectAll, 0);
+                btnSelectAll.Invalidate();
+            }
+        }
         if (btnBatchRange != null) btnBatchRange.Visible = false;
     }
 
@@ -969,7 +983,7 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
-                int top = ClientSize.Height - 102;
+                int top = timeline != null ? timeline.Top - 36 : 120;
                 return new RectangleF(mainOff + 16, top, sz.Width + 24, sz.Height + 8);
             }
         }
@@ -983,6 +997,19 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), "批量改时间", f);
+                return new RectangleF(d.Right + 8, d.Y, sz.Width + 24, d.Height);
+            }
+        }
+    }
+
+    public RectangleF BatchSelectAllBtnRect
+    {
+        get
+        {
+            var d = BatchTimeBtnRect;
+            using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
+            {
+                var sz = TextRenderer.MeasureText(CreateGraphics(), "全选", f);
                 return new RectangleF(d.Right + 8, d.Y, sz.Width + 24, d.Height);
             }
         }
@@ -1395,7 +1422,7 @@ public class PanelForm : Form
     {
         foreach (Control c in Controls)
         {
-            if (c == timeline || c == btnStepBatch || c == btnBatchDelete || c == btnBatchTime || c == btnBatchRange) continue;
+            if (c == timeline || c == btnStepBatch || c == btnBatchDelete || c == btnBatchTime || c == btnBatchRange || c == btnSelectAll) continue;
             c.MouseDown += (s, e) =>
             {
                 if (timeline != null && timeline.BatchMode)

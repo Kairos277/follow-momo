@@ -7,7 +7,9 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -223,6 +225,7 @@ public static class Program
 
 public class Controller
 {
+    public const string AppVersion = "0.1.0";
     public PanelForm Panel;
 
     Config config;
@@ -2766,6 +2769,164 @@ public class Controller
         catch { }
     }
 
+    bool updateChecking;
+
+    void CheckForUpdates()
+    {
+        if (updateChecking) return;
+        updateChecking = true;
+        try { Panel.ShowToast("正在检查更新…"); } catch { }
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                string json;
+                using (var wc = new WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    wc.Headers[HttpRequestHeader.UserAgent] = "FollowMomo/" + AppVersion;
+                    json = wc.DownloadString("https://api.github.com/repos/Kairos277/follow-momo/releases/latest");
+                }
+                var ser = new System.Web.Script.Serialization.JavaScriptSerializer();
+                var dto = ser.Deserialize<Dictionary<string, object>>(json);
+                string tag = dto.ContainsKey("tag_name") ? Convert.ToString(dto["tag_name"]) : "";
+                string body = dto.ContainsKey("body") ? Convert.ToString(dto["body"]) : "";
+                string page = dto.ContainsKey("html_url") ? Convert.ToString(dto["html_url"]) : "";
+                string zipUrl = "";
+                object assetsObj;
+                if (dto.TryGetValue("assets", out assetsObj))
+                {
+                    var assets = assetsObj as System.Collections.IEnumerable;
+                    if (assets != null) foreach (var item in assets)
+                    {
+                        var a = item as Dictionary<string, object>;
+                        if (a == null) continue;
+                        string name = a.ContainsKey("name") ? Convert.ToString(a["name"]) : "";
+                        if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                        zipUrl = a.ContainsKey("browser_download_url") ? Convert.ToString(a["browser_download_url"]) : "";
+                        if (!string.IsNullOrEmpty(zipUrl)) break;
+                    }
+                }
+                Panel.BeginInvoke((Action)delegate
+                {
+                    updateChecking = false;
+                    if (!IsNewerVersion(tag))
+                    {
+                        MessageBox.Show(Panel, "当前已是最新版本 v" + AppVersion + "。", "检查更新",
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    if (string.IsNullOrEmpty(zipUrl))
+                    {
+                        if (!string.IsNullOrEmpty(page)) Process.Start(page);
+                        return;
+                    }
+                    string notes = body == null ? "" : body.Trim();
+                    if (notes.Length > 1400) notes = notes.Substring(0, 1400) + "…";
+                    string msg = "发现新版本 " + tag + "。\n\n" + notes + "\n\n是否下载并更新？";
+                    if (MessageBox.Show(Panel, msg, "发现新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                        return;
+                    DownloadAndUpdate(zipUrl, page, tag);
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    Panel.BeginInvoke((Action)delegate
+                    {
+                        updateChecking = false;
+                        MessageBox.Show(Panel, "检查更新失败：\n" + ex.Message, "检查更新",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    });
+                }
+                catch { }
+            }
+        });
+    }
+
+    static bool IsNewerVersion(string tag)
+    {
+        string t = (tag ?? "").Trim().TrimStart('v', 'V');
+        Version current, latest;
+        if (Version.TryParse(t, out latest) && Version.TryParse(Controller.AppVersion, out current))
+            return latest > current;
+        return !string.Equals((tag ?? "").Trim(), "v" + Controller.AppVersion, StringComparison.OrdinalIgnoreCase);
+    }
+
+    void DownloadAndUpdate(string zipUrl, string page, string tag)
+    {
+        try { Panel.ShowToast("正在下载 " + tag + "…"); } catch { }
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string zip = Path.Combine(Path.GetTempPath(), "FollowMomo-" + tag + ".zip");
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "FollowMomo/" + AppVersion;
+                    wc.DownloadFile(zipUrl, zip);
+                }
+                Panel.BeginInvoke((Action)delegate
+                {
+                    if (MessageBox.Show(Panel, "新版本已下载完成。\n现在关闭程序并自动替换、重启吗？", "更新",
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    {
+                        try { if (!string.IsNullOrEmpty(page)) Process.Start(page); } catch { }
+                        return;
+                    }
+                    try { StartSelfUpdate(zip); }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(Panel, "启动更新失败：\n" + ex.Message + "\n\n可以手动解压下载好的 zip。\n" + zip,
+                            "更新失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    Panel.BeginInvoke((Action)delegate
+                    {
+                        MessageBox.Show(Panel, "下载更新失败：\n" + ex.Message, "检查更新",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    });
+                }
+                catch { }
+            }
+        });
+    }
+
+    void StartSelfUpdate(string zip)
+    {
+        string appDir = Program.ExeDir();
+        string exe = Application.ExecutablePath;
+        string script = Path.Combine(Path.GetTempPath(), "FollowMomo-update-" + Guid.NewGuid().ToString("N") + ".ps1");
+        string ps = @"
+param([string]$zip, [string]$app, [string]$exe)
+Start-Sleep -Seconds 2
+Get-Process FollowMomo -ErrorAction SilentlyContinue | Stop-Process -Force
+$stage = Join-Path $env:TEMP ('FollowMomo-stage-' + [guid]::NewGuid().ToString('N'))
+Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force
+Get-ChildItem -LiteralPath $stage -Force | Where-Object { $_.Name -ne 'config' } | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination $app -Recurse -Force
+}
+Start-Process -FilePath $exe -WorkingDirectory $app
+Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
+";
+        File.WriteAllText(script, ps, new UTF8Encoding(false));
+        var psi = new ProcessStartInfo("powershell.exe",
+            "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -zip \"" + zip + "\" -app \"" + appDir + "\" -exe \"" + exe + "\"");
+        psi.UseShellExecute = false;
+        psi.CreateNoWindow = true;
+        Process.Start(psi);
+        Quit();
+    }
+
     void BuildTray()
     {
         try
@@ -2812,6 +2973,7 @@ public class Controller
                 UpdateTrayMenu(true);
             };
             menu.Items.Add(trayStartupItem);
+            menu.Items.Add("检查更新", null, (s, e) => CheckForUpdates());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("退出", null, (s, e) => Quit());
             menu.Opening += (s, e) => UpdateTrayMenu(true);
