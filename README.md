@@ -25,6 +25,15 @@ Mac 用户目前只能通过 Windows 虚拟机、CrossOver/Wine 或远程 Window
 
 详细图文步骤见 [安装指南](安装指南-从GitHub下载.md)。
 
+## 更新版本
+
+1. 关闭正在运行的 `FollowMomo.exe`；
+2. 下载新版 zip；
+3. 解压并覆盖程序文件；
+4. **不要删除或覆盖 `config/`**，里面是足迹、封面和参数。
+
+新版 Release 不再包含 `config/`，因此正常覆盖解压不会动用户数据。程序第一次在空目录运行时，会从 `samples/` 自动放入三个示例。
+
 ![控制台](docs/panel-console.png)
 
 | 蒙层示例 1 | 蒙层示例 2 |
