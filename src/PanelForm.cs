@@ -922,6 +922,17 @@ public class PanelForm : Form
         bool inBatch = showDataView ? (dataPanel != null && dataPanel.BatchMode) : (timeline != null && timeline.BatchMode);
         int cnt = showDataView ? (dataPanel == null ? 0 : dataPanel.SelectedCount) : (timeline == null ? 0 : timeline.SelectedCount);
         bool show = inBatch && cnt > 0;
+        // 批量操作栏放在列表下方，给它留出空间，避免按钮被列表盖住
+        if (timeline != null)
+        {
+            int bottom = ClientSize.Height - (inBatch ? 102 : 62);
+            if (timeline.Bottom != bottom) timeline.SetBounds(timeline.Left, timeline.Top, timeline.Width, Math.Max(90, bottom - timeline.Top));
+        }
+        if (dataPanel != null)
+        {
+            int bottom = ClientSize.Height - (inBatch ? 102 : 62);
+            if (dataPanel.Bottom != bottom) dataPanel.SetBounds(dataPanel.Left, dataPanel.Top, dataPanel.Width, Math.Max(90, bottom - dataPanel.Top));
+        }
         btnBatchDelete.Visible = show;
         if (show)
         {
@@ -946,20 +957,7 @@ public class PanelForm : Form
                 btnBatchTime.Invalidate();
             }
         }
-        if (btnBatchRange != null)
-        {
-            bool showRange = show && (showDataView ? (dataPanel != null && dataPanel.CanSelectRange) : (timeline != null && timeline.CanSelectRange));
-            btnBatchRange.Visible = showRange;
-            if (showRange)
-            {
-                var r = BatchRangeBtnRect;
-                btnBatchRange.Text = "选择到这里";
-                btnBatchRange.SetBounds((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height);
-                btnBatchRange.BringToFront();
-                if (btnBatchRange.Parent != null) btnBatchRange.Parent.Controls.SetChildIndex(btnBatchRange, 0);
-                btnBatchRange.Invalidate();
-            }
-        }
+        if (btnBatchRange != null) btnBatchRange.Visible = false;
     }
 
     // 记录批量删除按钮位置供点击检测
@@ -971,7 +969,7 @@ public class PanelForm : Form
             using (var f = new Font("Microsoft YaHei", 9.5f, FontStyle.Bold))
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
-                int top = timeline != null ? Math.Max(8, timeline.Top - sz.Height - 10) : 100;
+                int top = ClientSize.Height - 102;
                 return new RectangleF(mainOff + 16, top, sz.Width + 24, sz.Height + 8);
             }
         }
@@ -1240,32 +1238,7 @@ public class PanelForm : Form
             }
 
             // 批量选择：点击列表/卡片以外区域自动退出
-            if (m.Msg != 0x020A && f.timeline != null && f.timeline.BatchMode)
-            {
-                var tp = new Point(pt.X - f.timeline.Left, pt.Y - f.timeline.Top);
-                bool keep = f.timeline.IsRowAt(tp)
-                    || tp.X >= f.timeline.Width - 14    // 滚动条不退出
-                    || (f.btnStepBatch != null && f.btnStepBatch.Bounds.Contains(pt))
-                    || f.BatchDeleteBtnRect.Contains(pt)
-                    || f.BatchTimeBtnRect.Contains(pt)
-                    || f.BatchRangeBtnRect.Contains(pt)
-                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
-                    || (f.btnBatchTime != null && f.btnBatchTime.Visible && f.btnBatchTime.Bounds.Contains(pt))
-                    || (f.btnBatchRange != null && f.btnBatchRange.Visible && f.btnBatchRange.Bounds.Contains(pt));
-                if (!keep) { f.timeline.SetBatchMode(false); f.UpdateStepBatchUi(); }
-            }
-            if (m.Msg != 0x020A && f.dataPanel != null && f.dataPanel.BatchMode)
-            {
-                var dp = new Point(pt.X - f.dataPanel.Left, pt.Y - f.dataPanel.Top);
-                bool keep = f.dataPanel.IsRowAt(dp)
-                    || dp.X >= f.dataPanel.Width - 14   // 滚动条不退出
-                    || (f.btnStepBatch != null && f.btnStepBatch.Bounds.Contains(pt))
-                    || f.BatchDeleteBtnRect.Contains(pt)
-                    || f.BatchRangeBtnRect.Contains(pt)
-                    || (f.btnBatchDelete != null && f.btnBatchDelete.Visible && f.btnBatchDelete.Bounds.Contains(pt))
-                    || (f.btnBatchRange != null && f.btnBatchRange.Visible && f.btnBatchRange.Bounds.Contains(pt));
-                if (!keep) { f.dataPanel.SetBatchMode(false); if (f.btnStepBatch != null) { f.btnStepBatch.Active = false; f.btnStepBatch.Invalidate(); } f.SyncBatchDeleteBtn(); }
-            }
+            // 批量模式只通过批量选择按钮退出；点击空白处不退出，避免按钮点击被误判
             // 大喵足迹的取消选中由 LibraryPanel.OnMouseDown 内部精确处理
             // （仅点击卡片网格空白区才取消），全局钩子不再代为 ClearSelection。
             if (m.Msg != 0x020A && f.lib != null && f.lib.BatchMode)
@@ -1422,7 +1395,7 @@ public class PanelForm : Form
     {
         foreach (Control c in Controls)
         {
-            if (c == timeline || c == btnStepBatch) continue;
+            if (c == timeline || c == btnStepBatch || c == btnBatchDelete || c == btnBatchTime || c == btnBatchRange) continue;
             c.MouseDown += (s, e) =>
             {
                 if (timeline != null && timeline.BatchMode)
@@ -1569,20 +1542,7 @@ public class PanelForm : Form
                 return;
             }
 
-            // 点击列表区域外退出批量模式
-            if (inBatch)
-            {
-                Rectangle listRect = showDataView ? dataPanel.Bounds : timeline.Bounds;
-                if (!listRect.Contains(e.Location) && !btnStepBatch.Bounds.Contains(e.Location) && !(btnBatchDelete != null && btnBatchDelete.Visible && btnBatchDelete.Bounds.Contains(e.Location)) && !(btnBatchTime != null && btnBatchTime.Visible && btnBatchTime.Bounds.Contains(e.Location)) && !(btnBatchRange != null && btnBatchRange.Visible && btnBatchRange.Bounds.Contains(e.Location)))
-                {
-                    if (showDataView) { dataPanel.SetBatchMode(false); SyncBatchDeleteBtn(); }
-                    else { timeline.SetBatchMode(false); UpdateStepBatchUi(); }
-                    btnStepBatch.Active = false;
-                    btnStepBatch.Invalidate();
-                    Invalidate();
-                    return;
-                }
-            }
+            // 批量模式只通过批量选择按钮退出；点击列表外不退出
         }
         base.OnMouseDown(e);
     }
