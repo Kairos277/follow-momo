@@ -2266,7 +2266,10 @@ public class Controller
             currentStep = -1;
             SetOverlayVisible(false);
             UpdatePanel(true);
-            Panel.ShowToast("已修改 " + sel.Count + " 个喵步的时间");
+            string detail = "";
+            if (dlg.ApplyAt) detail += (dlg.UniformAt ? "出现时刻=" + dlg.AtValue + "ms" : "出现时刻偏移=" + dlg.AtValue + "ms");
+            if (dlg.ApplyDuration) detail += (detail.Length > 0 ? "，" : "") + "显示时长=" + dlg.DurationValue + "ms";
+            Panel.ShowToast("已修改 " + sel.Count + " 个喵步：" + detail);
         }
     }
 
@@ -2668,11 +2671,6 @@ public class Controller
         trayPromoteTimer.Tick += (s, e) =>
         {
             trayPromoteTries++;
-            if (trayPromoteTries == 1 && tray != null)
-            {
-                // 某些 Windows 11 资源管理器首次注册托盘图标会漏掉，刷新一次
-                try { tray.Visible = false; Application.DoEvents(); tray.Visible = true; } catch { }
-            }
             if (TryPromoteTrayIcon() || trayPromoteTries >= 8)
             {
                 trayPromoteTimer.Stop();
@@ -2953,16 +2951,7 @@ Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
             }
             tray.Icon = trayIcon;
             tray.Text = "跟喵走";
-            tray.Visible = true;
-
-            // 尝试走 NotifyIcon 的内部 SetVisibleCore，让图标尽早常驻通知区域
-            try
-            {
-                var mi = typeof(NotifyIcon).GetMethod("SetVisibleCore",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                if (mi != null) mi.Invoke(tray, new object[] { true });
-            }
-            catch { }
+            tray.Visible = false;
 
             var menu = new ContextMenuStrip();
             trayOverlayItem = new ToolStripMenuItem("显示/隐藏蒙层");
@@ -2987,6 +2976,7 @@ Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
             menu.Items.Add("退出", null, (s, e) => Quit());
             menu.Opening += (s, e) => UpdateTrayMenu(true);
             tray.ContextMenuStrip = menu;
+            tray.Visible = true;
 
             tray.MouseClick += (s, e) =>
             {
@@ -3287,6 +3277,7 @@ public static class SelfTest
         return bmp;
     }
 }
+
 
 
 

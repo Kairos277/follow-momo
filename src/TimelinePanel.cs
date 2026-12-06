@@ -317,8 +317,8 @@ public class TimelinePanel : Panel
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             var subRect = new Rectangle(textLeft, r.Y + 27, Math.Max(20, textRight - textLeft), 16);
-            TextRenderer.DrawText(e.Graphics, "出现时刻：" + (rows[i].At / 1000.0).ToString("0.0") + "s  ·  间隔：" + rows[i].Gap + "ms",
-                new Font("Microsoft YaHei", 9f), subRect, GlassUI.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, "出现：" + (rows[i].At / 1000.0).ToString("0.0") + "s  ·  显示：" + (rows[i].Duration / 1000.0).ToString("0.0") + "s  ·  间隔：" + (rows[i].Gap / 1000.0).ToString("0.0") + "s",
+                new Font("Microsoft YaHei", 9f), subRect, GlassUI.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
 
             // 复制 / 编辑 / 删除图标
             float alpha = hover == i ? 1f : 0.5f;

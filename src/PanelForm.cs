@@ -984,7 +984,7 @@ public class PanelForm : Form
             {
                 var sz = TextRenderer.MeasureText(CreateGraphics(), txt, f);
                 int top = timeline != null ? timeline.Top - 30 : 120;
-                return new RectangleF(mainOff + 16, top, sz.Width + 24, sz.Height + 8);
+                return new RectangleF(mainOff + 66, top, sz.Width + 24, sz.Height + 8);
             }
         }
     }
